@@ -36,7 +36,7 @@ jobs:
       - name: install app dependencies
         run: yarn install --frozen-lockfile
       - name: Install Ruby and gems
-        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4
+        uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38
         with:
           rubygems: 4.0.23
           bundler-cache: true
@@ -52,7 +52,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
       - name: Setup Ruby and install gems
-        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4
+        uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38
         with:
           rubygems: 4.0.23
           bundler-cache: true
@@ -68,7 +68,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
       - name: Setup Ruby and install gems
-        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4
+        uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38
         with:
           rubygems: 4.0.23
           bundler-cache: true
