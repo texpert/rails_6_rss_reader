@@ -49,7 +49,7 @@
     "babel-plugin-polyfill-corejs3": "^1.0.0",
     "minimizer-webpack-plugin": "^5.15.0",
     "style-loader": "^4.0.0",
-    "webpack-dev-server": "^6.1.0"
+    "webpack-dev-server": "^6.2.1"
   },
   "packageManager": "yarn@4.19.0"
 }
