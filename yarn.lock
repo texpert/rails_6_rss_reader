@@ -838,15 +838,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/plugin-transform-runtime@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/plugin-transform-runtime@npm:8.1.5"
+"@babel/plugin-transform-runtime@npm:^8.1.6":
+  version: 8.1.6
+  resolution: "@babel/plugin-transform-runtime@npm:8.1.6"
   dependencies:
     "@babel/helper-module-imports": "npm:^8.1.5"
     "@babel/helper-plugin-utils": "npm:^8.1.5"
   peerDependencies:
     "@babel/core": ^8.0.0
-  checksum: 10c0/dc262f497c7fbfd6f69762e11d48f843605ecdcc4cb42f406e1f2167d4946d77df2f050fd205221191e9422a2aa40a395882a946938fc1b18d0267bccceed3df
+  checksum: 10c0/ce739a4f882c6d2ebc2c330f73b9afdc410c0a2204b8502dde102109dc995d1079e2db51f112ab6f3a538f8863b39c51ef6ea2c6c95f54e35202f47964ebc587
   languageName: node
   linkType: hard
 
@@ -3646,9 +3646,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimizer-webpack-plugin@npm:^5.15.0":
-  version: 5.15.0
-  resolution: "minimizer-webpack-plugin@npm:5.15.0"
+"minimizer-webpack-plugin@npm:^5.16.0":
+  version: 5.16.0
+  resolution: "minimizer-webpack-plugin@npm:5.16.0"
   dependencies:
     jest-worker: "npm:^27.4.5"
     schema-utils: "npm:^4.8.5"
@@ -3688,7 +3688,7 @@ __metadata:
       optional: true
     uglify-js:
       optional: true
-  checksum: 10c0/c275e3c2a84ea661011b863622fb9802f58423b4cf1651c4e07478b7619e4a0ec813a5e709dd76cfcd21574c14d05b57e2237cd52caa5dcb478ec7a90b2acd05
+  checksum: 10c0/804fed4d0ce0d50a60567c5076b61f7a1e1b895a6f738f05230ec5a82c754a6a6bc93f0e6c087779a5c55239c992bd6bf16fe2cf572e2e1d5867f6910bf0cdc3
   languageName: node
   linkType: hard
 
@@ -4152,7 +4152,7 @@ __metadata:
     "@babel/plugin-transform-destructuring": "npm:^8.1.5"
     "@babel/plugin-transform-object-rest-spread": "npm:^8.1.5"
     "@babel/plugin-transform-regenerator": "npm:^8.1.5"
-    "@babel/plugin-transform-runtime": "npm:^8.1.5"
+    "@babel/plugin-transform-runtime": "npm:^8.1.6"
     "@babel/preset-env": "npm:^8.1.5"
     "@babel/runtime": "npm:^8.1.5"
     "@hotwired/turbo-rails": "npm:^8.0.23"
@@ -4170,7 +4170,7 @@ __metadata:
     core-js: "npm:^3.51.0"
     css-loader: "npm:^7.1.5"
     mini-css-extract-plugin: "npm:^2.10.2"
-    minimizer-webpack-plugin: "npm:^5.15.0"
+    minimizer-webpack-plugin: "npm:^5.16.0"
     rails-erb-loader: "github:moonproject/rails-erb-loader#master"
     sass: "npm:^1.108.2"
     sass-loader: "npm:^17.1.0"
