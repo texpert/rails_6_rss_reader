@@ -3646,9 +3646,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimizer-webpack-plugin@npm:^5.16.0":
-  version: 5.16.0
-  resolution: "minimizer-webpack-plugin@npm:5.16.0"
+"minimizer-webpack-plugin@npm:^5.16.1":
+  version: 5.16.1
+  resolution: "minimizer-webpack-plugin@npm:5.16.1"
   dependencies:
     jest-worker: "npm:^27.4.5"
     schema-utils: "npm:^4.8.5"
@@ -3688,7 +3688,7 @@ __metadata:
       optional: true
     uglify-js:
       optional: true
-  checksum: 10c0/804fed4d0ce0d50a60567c5076b61f7a1e1b895a6f738f05230ec5a82c754a6a6bc93f0e6c087779a5c55239c992bd6bf16fe2cf572e2e1d5867f6910bf0cdc3
+  checksum: 10c0/92f159ae456b5a00c993ff4f2b7b424e091323a1b7b1dd35e68fb122c35c58820db398398afde10e9156092c674c581cbfd3cc109cc650fab24c0a14714bdd17
   languageName: node
   linkType: hard
 
@@ -4170,7 +4170,7 @@ __metadata:
     core-js: "npm:^3.51.0"
     css-loader: "npm:^7.1.5"
     mini-css-extract-plugin: "npm:^2.10.2"
-    minimizer-webpack-plugin: "npm:^5.16.0"
+    minimizer-webpack-plugin: "npm:^5.16.1"
     rails-erb-loader: "github:moonproject/rails-erb-loader#master"
     sass: "npm:^1.108.2"
     sass-loader: "npm:^17.1.0"
