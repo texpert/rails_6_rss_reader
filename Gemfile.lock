@@ -138,7 +138,7 @@ GEM
       sprockets (> 3.0)
       sprockets-rails
       tilt
-    date (3.7.0)
+    date (3.7.1)
     debug (1.11.2)
       irb (~> 1.10)
       reline (>= 0.3.8)
