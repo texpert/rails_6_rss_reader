@@ -5,7 +5,7 @@ git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
 ruby file: '.tool-versions'
 
-gem 'bootsnap', '>= 1.26.1', require: false
+gem 'bootsnap', '>= 1.27.1', require: false
 gem 'dartsass-sprockets'
 gem 'feedjira'
 gem 'httpx'
