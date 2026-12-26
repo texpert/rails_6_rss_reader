@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'content_disposition'
 require 'shrine'
 
 if Rails.env.test?
@@ -51,7 +52,7 @@ Shrine.plugin :presign_endpoint, presign_options: lambda { |request|
   content_type = Rack::Mime.mime_type(extension)
 
   { content_length_range: 0..(1.gigabyte), # limit filesize to 1 GB
-    content_disposition:  "attachment; filename=\"#{filename}\"", # download with original filename
+    content_disposition:  ContentDisposition.attachment(filename), # download with original filename
     content_type: } # set correct content type
 }
 
