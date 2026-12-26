@@ -2,6 +2,8 @@
 
 This repository is a Rails application that reads RSS feeds. It uses PostgreSQL, and shakapacker with webpack for its JavaScript. `.tool-versions` pins Ruby, Node.js and Yarn. The rules below apply to every task.
 
+**Known problems:** read the list at the top of `README.md` before you change the upload or the health check. When you fix a problem, remove it from the list in the same PR.
+
 ## Purpose
 
 The application is the test bed of an upload pipeline for the feed logo. Keep each step of this pipeline:
@@ -17,7 +19,7 @@ Each environment tests the pipeline in a different way:
 
 - The test environment uses file-system storage, which gives no presign and starts no Lambda function. `spec/feauters/feed_logo_upload_spec.rb` shows how a spec gives a presign and a fake S3 endpoint.
 - The development environment uses S3, with the keys of the Rails credentials.
-- The Lambda function needs a public URL for its callback. In development, start the server with `NGROK_TUNNEL=true`, which opens an ngrok tunnel.
+- The Lambda function needs a public URL for its callback. In development, start the server with `NGROK_TUNNEL=true`, which opens an ngrok tunnel. Then open the URL of the tunnel, and not `localhost` (see `README.md`).
 
 ## Ground rules
 
