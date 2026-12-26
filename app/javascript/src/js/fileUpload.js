@@ -5,7 +5,7 @@ const PRESIGN_PATH = '/s3/params'
 
 // Asks the Shrine presign endpoint where and how to upload the file.
 async function presign(file) {
-  const query = new URLSearchParams({ filename: file.name, type: file.type })
+  const query = new URLSearchParams({ filename: file.name })
   const response = await fetch(`${PRESIGN_PATH}?${query}`, { headers: { Accept: 'application/json' } })
 
   if (!response.ok) throw new Error(`The presign request failed (${response.status})`)
