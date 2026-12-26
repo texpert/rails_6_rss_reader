@@ -127,10 +127,10 @@ RSpec.describe FeedsController do
     end
 
     context 'with invalid params' do
-      it "returns a success response (i.e. to display the 'edit' template)" do
+      it "returns a 422 response (i.e. to display the 'edit' template)" do
         put :update, params: { id: feed.to_param, feed: invalid_attributes }, session: valid_session
 
-        expect(response).to be_successful
+        expect(response).to have_http_status(:unprocessable_content)
       end
     end
   end

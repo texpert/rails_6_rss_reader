@@ -72,6 +72,33 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     expect(feed.reload.logo).to have_attributes(id: uploaded_file['id'], storage_key: :cache, exists?: true)
   end
 
+  context 'when the update of the feed is invalid' do
+    before do
+      find('.upload-preview img[src^="blob:"]') # The script shows the preview at the end of the upload
+      fill_in 'Url', with: 'bad url'
+      click_button 'Update Feed'
+    end
+
+    it 'shows the error and keeps the uploaded logo for the next submit' do
+      expect(page).to have_css('.alert-danger', text: "Url isn't valid")
+      logo_id = upload_data['id']
+      fill_in 'Url', with: feed.url
+      click_button 'Update Feed'
+
+      expect(page).to have_text('Feed was successfully updated')
+      expect(feed.reload.logo.id).to eq(logo_id)
+    end
+
+    it 'uploads another file from the new page directly to S3' do
+      expect(page).to have_css('.alert-danger')
+      logo_id = upload_data['id']
+      find('input.upload-file:not([name])').set(file.to_s)
+
+      expect(page).to have_css('.upload-preview img[src^="blob:"]')
+      expect(upload_data['id']).not_to eq(logo_id)
+    end
+  end
+
   context 'when the browser does not know the type of the file' do
     def file = Rails.root.join('tmp/logo.wbmp').tap { |path| path.binwrite("\0\0\1\1\0") }
 

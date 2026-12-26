@@ -35,7 +35,7 @@ class FeedsController < ApplicationController
     if @feed.update(feed_params)
       redirect_to @feed, notice: I18n.t('feeds.update_success')
     else
-      render :edit
+      render :edit, status: :unprocessable_content
     end
   end
 

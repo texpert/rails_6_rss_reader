@@ -1,4 +1,13 @@
 <%= form_for @feed do |f| %>
+  <% if @feed.errors.any? %>
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        <% @feed.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
   <div class="field">
     <div class="row">
       <div class="col-1">

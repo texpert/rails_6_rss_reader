@@ -21,8 +21,18 @@ import '../src/js/bootstrap_custom.js'
 import '../src/js/pagy.js.erb'
 import fileUpload from '../src/js/fileUpload.js'
 
-// if you are using turbo, listen on turbo:load instead
-// listen on 'turbolinks:load' instead of 'DOMContentLoaded' if using Turbolinks
-document.addEventListener(
-  'turbo:load', () => { document.querySelectorAll('.upload-file').forEach(fileInput => { fileUpload(fileInput) }) }
-)
+// Turbo sends `turbo:load` after a page visit. After a form response with errors, it sends only `turbo:render`.
+// A page visit can send both events for the same field, so the script keeps the fields that it started.
+const startedFields = new WeakSet()
+
+const startUploads = () => {
+  document.querySelectorAll('.upload-file').forEach(fileInput => {
+    if (startedFields.has(fileInput)) return
+
+    startedFields.add(fileInput)
+    fileUpload(fileInput)
+  })
+}
+
+document.addEventListener('turbo:load', startUploads)
+document.addEventListener('turbo:render', startUploads)
