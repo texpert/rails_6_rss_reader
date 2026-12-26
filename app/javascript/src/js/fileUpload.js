@@ -76,6 +76,9 @@ function fileUpload(fileInput) {
     form.querySelectorAll('[type=submit]').forEach(button => { button.disabled = busy })
   }
 
+  // Turbo keeps a copy of a page that the user leaves. After a page change during an upload, the copy has a locked form.
+  setBusy(false)
+
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files[0]
 
@@ -97,7 +100,7 @@ function fileUpload(fileInput) {
         metadata: {
           size: file.size,
           filename: file.name,
-          mime_type: file.type,
+          mime_type: file.type || presigned.fields['Content-Type'], // the browser does not know each file type
         }
       })
 
