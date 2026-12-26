@@ -6,6 +6,9 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
   def file = Rails.public_path.join('icon.png')
   def upload_data = JSON.parse(find('.upload-data', visible: :hidden).value)
 
+  # The Rack application of each path on the Capybara server
+  def rack_apps = { '/fake-s3' => fake_s3, '/' => Capybara.app }
+
   let(:feed) { create(:feed) }
   let(:s3_status) { 204 }
   # The fake S3 answers at once when this queue is closed. With an open queue, it answers after the example closes it.
@@ -40,7 +43,7 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
   around do |example|
     rails_app = Capybara.app
     cache_storage = Shrine.storages[:cache]
-    Capybara.app = Rack::URLMap.new('/fake-s3' => fake_s3, '/' => rails_app)
+    Capybara.app = Rack::URLMap.new(rack_apps)
     Shrine.storages[:cache] = presigning_storage
     example.run
   ensure
@@ -95,6 +98,15 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
       expect(page).to have_button('Update Feed', disabled: false)
       expect(page).to have_field(type: 'file', disabled: false)
       expect(page).to have_no_css('.upload-progress')
+    end
+  end
+
+  context 'when the presign request fails' do
+    def rack_apps = super.merge('/s3/params' => ->(_env) { [503, {}, []] })
+
+    it 'shows the error and keeps the form usable' do
+      expect(page).to have_css('.upload-error', text: 'The presign request failed (503)')
+      expect(page).to have_button('Update Feed', disabled: false)
     end
   end
 

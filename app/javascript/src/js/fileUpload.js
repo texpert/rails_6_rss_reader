@@ -13,20 +13,16 @@ async function presign(file) {
   return response.json()
 }
 
-// Sends the file to the presigned URL. XMLHttpRequest reports the progress of an upload, `fetch` does not.
-function send(file, { method, url, fields, headers }, onProgress) {
+// Sends the file to the presigned URL in a POST request. XMLHttpRequest reports the progress of an upload, `fetch` does not.
+function send(file, { url, fields }, onProgress) {
   return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    let body = file
-
-    if (method.toUpperCase() === 'POST') {
+    const xhr = new XMLHttpRequest(),
       body = new FormData()
-      Object.entries(fields).forEach(([name, value]) => body.append(name, value))
-      body.append('file', file) // S3 ignores each field that follows the file
-    }
 
-    xhr.open(method, url)
-    Object.entries(headers).forEach(([name, value]) => xhr.setRequestHeader(name, value))
+    Object.entries(fields).forEach(([name, value]) => body.append(name, value))
+    body.append('file', file) // S3 ignores each field that follows the file
+
+    xhr.open('POST', url)
     xhr.upload.addEventListener('progress', event => {
       if (event.lengthComputable) onProgress(Math.round(event.loaded / event.total * 100))
     })
@@ -37,11 +33,6 @@ function send(file, { method, url, fields, headers }, onProgress) {
     xhr.addEventListener('error', () => reject(new Error('The upload failed')))
     xhr.send(body)
   })
-}
-
-// The object key of the upload: a field of a POST presign, the path of a PUT presign.
-function objectKey({ url, fields }) {
-  return fields.key || decodeURIComponent(new URL(url).pathname.slice(1))
 }
 
 // Finds the element with this class in the parent, or adds it at the end of the parent.
@@ -95,7 +86,7 @@ function fileUpload(fileInput) {
 
       // The uploaded file data in the format that Shrine expects
       hiddenInput.value = JSON.stringify({
-        id: objectKey(presigned).match(/^cache\/(.+)/)[1], // object key without prefix
+        id: presigned.fields.key.match(/^cache\/(.+)/)[1], // object key without prefix
         storage: 'cache',
         metadata: {
           size: file.size,
