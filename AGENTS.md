@@ -24,6 +24,10 @@ The specs use the database `rails_6_rss_reader_test` of `config/database.yml`. R
 
 ## CI
 
-The suite workflow is `Rails CI` (`.github/workflows/rails-ci.yml`). It runs on each push, with the jobs `test`, `security` and `lint`. They run the checks of the table, with two differences: the lint has no `-A` flag, and the `test` job runs the whole suite.
+The suite workflow is `Rails CI` (`.github/workflows/rails-ci.yml`), which runs on each push. It has three jobs:
+
+- `lint` runs `bin/rubocop`, without the `-A` flag.
+- `test` runs `bin/rspec` on the whole suite.
+- `security` runs `bin/bundle-audit --update`, `bin/bundle-audit check` and `bin/brakeman`.
 
 Dependabot opens grouped PRs each day for the gems, the JavaScript packages and the GitHub Actions.
