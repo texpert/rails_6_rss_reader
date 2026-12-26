@@ -22,6 +22,8 @@ Run the checks in this order when the branch touches a code file. A code file is
 
 The specs use the database `rails_6_rss_reader_test` of `config/database.yml`. Run one spec run at a time, because every checkout shares that database. Run the whole suite only when the user asks for it.
 
+`bin/brakeman` also fails when a newer Brakeman release exists. If it reports that Brakeman is not the latest version, update the `brakeman` gem.
+
 ## CI
 
 The suite workflow is `Rails CI` (`.github/workflows/rails-ci.yml`), which runs on each push. It has three jobs:
