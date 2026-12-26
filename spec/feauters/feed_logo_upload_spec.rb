@@ -1,0 +1,122 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
+  def file = Rails.public_path.join('icon.png')
+  def upload_data = JSON.parse(find('.upload-data', visible: :hidden).value)
+
+  # The Rack application of each path on the Capybara server
+  def rack_apps = { '/fake-s3' => fake_s3, '/' => Capybara.app }
+
+  let(:feed) { create(:feed) }
+  let(:s3_status) { 204 }
+  # The fake S3 answers at once when this queue is closed. With an open queue, it answers after the example closes it.
+  let(:s3_gate) { Queue.new.close }
+
+  # A file-system storage that answers a presign request as the S3 storage does. The URL is that of the fake S3.
+  # It has the directory of the cache storage in config/initializers/shrine.rb: an uploader class that is already
+  # loaded keeps its own copy of the storages, and reads the file through that storage.
+  let(:presigning_storage) do
+    Class.new(Shrine::Storage::FileSystem) do
+      def presign(id, content_type:, **)
+        { method: :post, url: '/fake-s3', fields: { key: "cache/#{id}", 'Content-Type': content_type } }
+      end
+    end.new('public', prefix: 'uploads/cache')
+  end
+
+  # A Rack application that stores the posted file under its key, as S3 does for a presigned POST request.
+  let(:fake_s3) do
+    storage = presigning_storage
+    status = s3_status
+    gate = s3_gate
+
+    lambda do |env|
+      gate.pop
+      params = Rack::Request.new(env).params
+      storage.upload(params['file'][:tempfile], params['key'].delete_prefix('cache/')) if status == 204
+
+      [status, {}, []]
+    end
+  end
+
+  around do |example|
+    rails_app = Capybara.app
+    cache_storage = Shrine.storages[:cache]
+    Capybara.app = Rack::URLMap.new(rack_apps)
+    Shrine.storages[:cache] = presigning_storage
+    example.run
+  ensure
+    Capybara.app = rails_app
+    Shrine.storages[:cache] = cache_storage
+  end
+
+  before do
+    visit edit_feed_path(feed)
+    # The script removes the name of the file field, so the field has no name when the script is ready
+    find('input.upload-file:not([name])').set(file.to_s)
+  end
+
+  after { presigning_storage.clear! }
+
+  it 'uploads the file to the presigned URL and gives the cached file to the form' do
+    expect(page).to have_css('.upload-preview img[src^="blob:"]')
+    uploaded_file = upload_data
+    expect(uploaded_file).to include(
+      'storage' => 'cache', 'metadata' => { 'size' => file.size, 'filename' => 'icon.png', 'mime_type' => 'image/png' }
+    )
+
+    click_button 'Update Feed'
+
+    expect(page).to have_text('Feed was successfully updated')
+    expect(feed.reload.logo).to have_attributes(id: uploaded_file['id'], storage_key: :cache, exists?: true)
+  end
+
+  context 'when the browser does not know the type of the file' do
+    def file = Rails.root.join('tmp/logo.wbmp').tap { |path| path.binwrite("\0\0\1\1\0") }
+
+    after { file.delete }
+
+    it 'gives the content type of the presign to the form' do
+      expect(page).to have_field(class: 'upload-data', type: :hidden, with: %r{"mime_type":"image/vnd\.wap\.wbmp"})
+    end
+  end
+
+  context 'when the user leaves the page during the upload' do
+    let(:s3_gate) { Queue.new }
+    let(:s3_status) { 403 } # The fake S3 then stores no file after the end of the example
+
+    after { s3_gate.close }
+
+    it 'gives a usable form when the user goes back' do
+      expect(page).to have_button('Update Feed', disabled: true)
+
+      click_link 'Back'
+      expect(page).to have_no_css('.upload-file')
+      page.go_back
+
+      expect(page).to have_button('Update Feed', disabled: false)
+      expect(page).to have_field(type: 'file', disabled: false)
+      expect(page).to have_no_css('.upload-progress')
+    end
+  end
+
+  context 'when the presign request fails' do
+    def rack_apps = super.merge('/s3/params' => ->(_env) { [503, {}, []] })
+
+    it 'shows the error and keeps the form usable' do
+      expect(page).to have_css('.upload-error', text: 'The presign request failed (503)')
+      expect(page).to have_button('Update Feed', disabled: false)
+    end
+  end
+
+  context 'when S3 refuses the upload' do
+    let(:s3_status) { 403 }
+
+    it 'shows the error, attaches no file and keeps the form usable' do
+      expect(page).to have_css('.upload-error', text: 'The upload failed (403)')
+      expect(find('.upload-data', visible: :hidden).value).to be_blank
+      expect(page).to have_button('Update Feed', disabled: false)
+    end
+  end
+end

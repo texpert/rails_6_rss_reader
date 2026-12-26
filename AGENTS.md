@@ -2,6 +2,23 @@
 
 This repository is a Rails application that reads RSS feeds. It uses PostgreSQL, and shakapacker with webpack for its JavaScript. `.tool-versions` pins Ruby, Node.js and Yarn. The rules below apply to every task.
 
+## Purpose
+
+The application is the test bed of an upload pipeline for the feed logo. Keep each step of this pipeline:
+
+1. The browser asks `/s3/params`, the Shrine presign endpoint, for a presign.
+2. The browser sends the file directly to the S3 cache bucket (`app/javascript/src/js/fileUpload.js`).
+3. When the user saves the feed, the Shrine plugin [shrine-aws-lambda](https://github.com/texpert/shrine-aws-lambda) starts the AWS Lambda function [lambda-image-resize.js](https://github.com/texpert/lambda-image-resize.js).
+4. The function resizes the image and stores the versions in the S3 store bucket. Then it sends the result to `PUT /rapi/lambda` (`app/lib/rapi/base.rb`).
+
+Do not replace the direct upload with an upload through the Rails server.
+
+Each environment tests the pipeline in a different way:
+
+- The test environment uses file-system storage, which gives no presign and starts no Lambda function. `spec/feauters/feed_logo_upload_spec.rb` shows how a spec gives a presign and a fake S3 endpoint.
+- The development environment uses S3, with the keys of the Rails credentials.
+- The Lambda function needs a public URL for its callback. In development, start the server with `NGROK_TUNNEL=true`, which opens an ngrok tunnel.
+
 ## Ground rules
 
 - **Branch first.** Start from the latest `main`, which is the default branch. `master` and `develop` are old branches. Use the prefix `feature/`, `fix/` or `security/`.

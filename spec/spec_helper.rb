@@ -107,3 +107,5 @@ end
 
 Capybara.threadsafe = true
 Capybara.javascript_driver = :selenium_chrome_headless
+
+require_relative 'support/chrome_storage_reset'
