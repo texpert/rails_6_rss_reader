@@ -65,4 +65,18 @@ RSpec.describe Feed do
       expect(HTTPX::Session.new.build_request('GET', feed.url).uri.host).to eq('xn--bcher-kva.de')
     end
   end
+
+  describe '#title' do
+    it 'gives the URL of a feed with no title, also after a change of the URL' do
+      feed = create(:feed, title: nil, url: 'https://example.com/one.xml')
+      expect(feed.title).to eq('https://example.com/one.xml')
+
+      feed.update!(url: 'https://example.com/two.xml')
+      expect(feed.reload.title).to eq('https://example.com/two.xml')
+    end
+
+    it 'gives the title of a feed that has one' do
+      expect(build(:feed, title: 'Example feed').title).to eq('Example feed')
+    end
+  end
 end

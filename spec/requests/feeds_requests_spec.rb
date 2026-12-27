@@ -18,6 +18,15 @@ RSpec.describe 'Feeds' do
     end
   end
 
+  it 'lists a feed with no title at the place of its URL' do
+    create(:feed, title: 'zebra')
+    create(:feed, title: nil, url: 'https://example.com/untitled.xml')
+    get feeds_path
+
+    titles = css_select('tbody tr td:first-child').map { |cell| cell.text.strip }
+    expect(titles).to eq(['Feed #1', 'Feed #2', 'https://example.com/untitled.xml', 'zebra'])
+  end
+
   # In development, Que runs the job of the logo at once, so an error of the Lambda call comes after the save
   context 'when the processing of the logo fails after the save' do
     let(:message) { 'The feed is saved, but its logo is not processed (Lambda is down). Choose the logo again.' }

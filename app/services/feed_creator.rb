@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Fetches the feed of the given URL, and saves it with its title, or with the URL when the feed has no title.
+# Fetches the feed of the given URL, and saves it with its title. A feed with no title shows its URL (Feed#title).
 # It gives a Feed. When the feed is not saved, the Feed has the errors, and keeps the given URL and logo.
 # When the feed is saved but the processing of its logo fails, it raises Uploader::PromoteError.
 class FeedCreator
@@ -41,7 +41,7 @@ class FeedCreator
   end
 
   def title_of(response)
-    Feedjira.parse(response.to_s).title.presence || feed.url
+    Feedjira.parse(response.to_s).title.presence
   end
 
   def with_error(attribute, message)

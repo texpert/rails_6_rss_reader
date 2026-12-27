@@ -29,6 +29,14 @@ RSpec.describe FeedCreator do
     expect(feeds.map(&:title)).to eq(urls)
   end
 
+  it 'saves a feed with no title at the earlier URL of another feed with no title' do
+    stub_response(200, '<rss version="2.0"><channel></channel></rss>')
+    described_class.run(url: 'https://example.com/one.xml').update!(url: 'https://example.com/two.xml')
+
+    expect(feed = described_class.run(url: 'https://example.com/one.xml')).to be_persisted
+    expect(Feed.order(:id).map(&:title)).to eq(['https://example.com/two.xml', feed.url])
+  end
+
   it 'gives the validation errors of a feed that exists already' do
     create(:feed, title: 'Example feed')
     stub_response(200, rss)

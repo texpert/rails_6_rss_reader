@@ -12,7 +12,7 @@ class FeedsController < ApplicationController
 
   # GET /feeds
   def index
-    @pagy, @feeds = pagy(Feed.order(:title))
+    @pagy, @feeds = pagy(Feed.by_title)
   end
 
   # GET /feeds/1
