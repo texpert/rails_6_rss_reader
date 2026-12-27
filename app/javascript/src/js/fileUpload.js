@@ -70,6 +70,9 @@ function fileUpload(fileInput) {
   // Turbo keeps a copy of a page that the user leaves. After a page change during an upload, the copy has a locked form.
   setBusy(false)
 
+  // The copy also keeps the chosen file. Without this line, the field shows a file that never reached S3.
+  fileInput.value = ''
+
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files[0]
 
@@ -95,7 +98,8 @@ function fileUpload(fileInput) {
         }
       })
 
-      if (imagePreview && file.type.startsWith('image/')) imagePreview.src = URL.createObjectURL(file)
+      // The preview of an earlier image would show the wrong logo
+      if (imagePreview) imagePreview.src = file.type.startsWith('image/') ? URL.createObjectURL(file) : ''
     } catch (exception) {
       error.textContent = exception.message
       error.hidden = false

@@ -99,6 +99,16 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     end
   end
 
+  context 'when the user then uploads a file that is not an image' do
+    it 'removes the preview of the earlier image' do
+      expect(page).to have_css('.upload-preview img[src^="blob:"]')
+      find('.upload-file').set(Rails.public_path.join('robots.txt').to_s)
+
+      expect(page).to have_css('.upload-preview img[src=""]', visible: :all)
+      expect(upload_data['metadata']).to include('filename' => 'robots.txt')
+    end
+  end
+
   context 'when the browser does not know the type of the file' do
     def file = Rails.root.join('tmp/logo.wbmp').tap { |path| path.binwrite("\0\0\1\1\0") }
 
@@ -125,6 +135,7 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
       expect(page).to have_button('Update Feed', disabled: false)
       expect(page).to have_field(type: 'file', disabled: false)
       expect(page).to have_no_css('.upload-progress')
+      expect(find('.upload-file').value).to be_blank # The file never reached S3
     end
   end
 
