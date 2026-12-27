@@ -139,6 +139,21 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     end
   end
 
+  context 'when the user goes back to the form after an upload' do
+    it 'uploads the next file once' do
+      expect(page).to have_css('.upload-preview img[src^="blob:"]')
+      first_upload = find('.upload-data', visible: :hidden).value
+      click_link 'Back'
+      expect(page).to have_no_css('.upload-file')
+      page.go_back # Turbo sends `turbo:render` and `turbo:load`
+
+      allow(presigning_storage).to receive(:presign).and_call_original
+      find('input.upload-file:not([name])').set(file.to_s)
+      expect(page).to have_no_field(class: 'upload-data', type: :hidden, with: first_upload)
+      expect(presigning_storage).to have_received(:presign).once
+    end
+  end
+
   context 'when the presign request fails' do
     def rack_apps = super.merge('/s3/params' => ->(_env) { [503, {}, []] })
 
