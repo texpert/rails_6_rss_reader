@@ -3,6 +3,10 @@
 
 const PRESIGN_PATH = '/s3/params'
 
+// An upload stops after this time with no progress, in seconds. The file field can give another time in
+// `data-stall-seconds`.
+const STALL_SECONDS = 30
+
 // Asks the Shrine presign endpoint where and how to upload the file.
 async function presign(file) {
   const query = new URLSearchParams({ filename: file.name })
@@ -14,16 +18,25 @@ async function presign(file) {
 }
 
 // Sends the file to the presigned URL in a POST request. XMLHttpRequest reports the progress of an upload, `fetch` does not.
-function send(file, { url, fields }, onProgress) {
+function send(file, { url, fields }, onProgress, stallSeconds) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest(),
       body = new FormData()
+    let stallTimer
+
+    // A connection that stalls gives no event, so the form would stay locked.
+    // Each progress event starts the time again.
+    const watchForStall = () => {
+      clearTimeout(stallTimer)
+      stallTimer = setTimeout(() => xhr.abort(), stallSeconds * 1000)
+    }
 
     Object.entries(fields).forEach(([name, value]) => body.append(name, value))
     body.append('file', file) // S3 ignores each field that follows the file
 
     xhr.open('POST', url)
     xhr.upload.addEventListener('progress', event => {
+      watchForStall()
       if (event.lengthComputable) onProgress(Math.round(event.loaded / event.total * 100))
     })
     xhr.addEventListener('load', () => {
@@ -31,6 +44,11 @@ function send(file, { url, fields }, onProgress) {
       else reject(new Error(`The upload failed (${xhr.status})`))
     })
     xhr.addEventListener('error', () => reject(new Error('The upload failed')))
+    xhr.addEventListener('abort', () => {
+      reject(new Error(`The upload stopped after ${stallSeconds} seconds with no progress`))
+    })
+    xhr.addEventListener('loadend', () => clearTimeout(stallTimer))
+    watchForStall()
     xhr.send(body)
   })
 }
@@ -97,7 +115,7 @@ function fileUpload(fileInput) {
 
       if (!fileInput.accept.split(',').includes(type)) throw new Error(fileInput.dataset.typeError)
 
-      await send(file, presigned, showProgress)
+      await send(file, presigned, showProgress, Number(fileInput.dataset.stallSeconds) || STALL_SECONDS)
 
       // The uploaded file data in the format that Shrine expects
       hiddenInput.value = JSON.stringify({

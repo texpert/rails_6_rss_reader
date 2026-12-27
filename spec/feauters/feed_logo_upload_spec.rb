@@ -217,6 +217,24 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     end
   end
 
+  context 'when an upload stalls' do
+    let(:s3_status) { 403 } # The fake S3 then stores no file after the end of the example
+    # The fake S3 answers the first upload at once, and the second upload only after the example
+    let(:s3_gate) { Queue.new.push(:answer) }
+
+    after { s3_gate.close }
+
+    it 'stops the upload after the time limit, shows the error and keeps the form usable' do
+      expect(page).to have_css('.upload-error', text: 'The upload failed (403)')
+      page.execute_script("document.querySelector('.upload-file').dataset.stallSeconds = '2'")
+      find('.upload-file').set(file.to_s)
+
+      expect(page).to have_css('.upload-error', text: 'The upload stopped after 2 seconds with no progress', wait: 10)
+      expect(page).to have_button('Update Feed', disabled: false)
+      expect(page).to have_field(type: 'file', disabled: false)
+    end
+  end
+
   context 'when the presign request fails' do
     def rack_apps = super.merge('/s3/params' => ->(_env) { [503, {}, []] })
 
