@@ -42,6 +42,13 @@ RSpec.describe 'Feeds' do
     expect(feed1.reload.title).to eq('Feed #1')
   end
 
+  it 'shows an error for a logo value that is not the data of a cached file' do
+    patch feed_path(feed1), params: { feed: { logo: 'x' } }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(css_select('.alert-danger li').map(&:text)).to eq(["Logo isn't valid"])
+  end
+
   # In development, Que runs the job of the logo at once, so an error of the Lambda call comes after the save
   context 'when the processing of the logo fails after the save' do
     let(:message) { 'The feed is saved, but its logo is not processed (Lambda is down). Choose the logo again.' }

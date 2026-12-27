@@ -8,6 +8,7 @@ class Feed < ApplicationRecord
   validates :url, presence: true
   validates :title, :url, uniqueness: { case_sensitive: false }
   validate :url_format
+  validate :logo_format
 
   # The order of the feeds list: a feed with no title has the place of its URL.
   # A saved title with no visible character is no title, as in `title` below.
@@ -15,6 +16,19 @@ class Feed < ApplicationRecord
 
   # A feed with no title of its own shows its URL as the title. The title thus follows a change of the URL.
   def title = super.presence || url
+
+  # The upload script gives the data of a cached file as the logo. Only a forged request gives another String.
+  # Shrine raises for such a value, so the feed keeps its logo and gets an error in place of the exception.
+  def logo=(value)
+    @malformed_logo = value.is_a?(String) && value.present? && !file_data?(value)
+    super unless @malformed_logo
+  rescue Shrine::Error # for example, the file is not in the cache storage
+    @malformed_logo = true
+  end
+
+  def logo_format
+    errors.add(:logo, "isn't valid") if @malformed_logo
+  end
 
   def url_format
     return if requestable_url?
@@ -35,6 +49,17 @@ class Feed < ApplicationRecord
     HTTPX::Session.new.build_request('GET', url)
     true
   rescue StandardError # also a NoMethodError of HTTPX, for a URL with no scheme and a letter that is not ASCII
+    false
+  end
+
+  private
+
+  # Tells if the value is the JSON of one uploaded file
+  def file_data?(value)
+    data = JSON.parse(value)
+    data.is_a?(Hash) && data['id'].is_a?(String) && data['storage'].is_a?(String) &&
+      data.fetch('metadata', {}).is_a?(Hash)
+  rescue JSON::ParserError
     false
   end
 end

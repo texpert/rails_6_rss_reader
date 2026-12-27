@@ -70,6 +70,15 @@ RSpec.describe FeedCreator do
     expect(FeedRequest).not_to have_received(:session)
   end
 
+  it 'refuses a logo value that is not the data of a cached file, and sends no request' do
+    allow(FeedRequest).to receive(:session)
+    params[:logo] = 'x'
+
+    expect(feed).to be_new_record
+    expect(feed.errors.full_messages).to eq(["Logo isn't valid"])
+    expect(FeedRequest).not_to have_received(:session)
+  end
+
   it 'gives the status of a refused feed request' do
     stub_response(404)
 

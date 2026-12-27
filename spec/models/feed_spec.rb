@@ -53,6 +53,30 @@ RSpec.describe Feed do
       expect(feed.logo.id).to eq('logo.png')
     end
 
+    # The upload script gives the data of a cached file. Only a forged request gives another value.
+    [
+      'x', '[]', 'null', '{"id":"a.png"}', '{"id":1,"storage":"cache"}',
+      '{"id":"a.png","storage":"cache","metadata":[1]}',
+      '{"id":"a.png","storage":"store","metadata":{"mime_type":"image/png"}}',
+      '{"original":{"id":"a.png","storage":"cache","metadata":{"mime_type":"image/png"}}}'
+    ].each do |value|
+      it "refuses the logo value #{value}, and keeps the earlier logo" do
+        logo = { id: 'logo.png', storage: 'store', metadata: { mime_type: 'image/png' } }.to_json
+        feed = create(:feed, logo_data: logo)
+
+        expect(feed.update(logo: value)).to be(false)
+        expect(feed.errors.full_messages).to eq(["Logo isn't valid"])
+        expect(feed.logo.id).to eq('logo.png')
+      end
+    end
+
+    it 'accepts a logo again after a value that it refused' do
+      feed.logo = 'x'
+      feed.logo = { id: 'logo.webp', storage: 'cache', metadata: { mime_type: 'image/webp' } }.to_json
+
+      expect(feed).to be_valid
+    end
+
     it 'accepts a URL with a letter that is not ASCII' do
       feed.url = 'https://example.com/café.xml'
 
