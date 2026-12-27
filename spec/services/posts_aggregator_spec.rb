@@ -74,6 +74,16 @@ RSpec.describe PostsAggregator do
     expect(result.errors.messages[:exception]).to eq('127.0.0.1 has no allowed IP addresses')
   end
 
+  it 'names each broken feed in the log' do
+    logged = []
+    allow(Rails.logger).to receive(:error) { |*messages, &message| logged << (message ? message.call : messages.first) }
+    url = save_feed('/no-feed').url
+    build(:feed, url: 'http://127.0.0.1:1/feed').save!(validate: false) # No server uses this port
+    result
+
+    expect(logged).to include("#{url}: No valid parser for XML.", a_string_starting_with('http://127.0.0.1:1/feed: '))
+  end
+
   it 'gives only the posts of the feed with the given id' do
     save_feed('/old')
     params[:feed_id] = save_feed('/new').id

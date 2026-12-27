@@ -37,25 +37,25 @@ class PostsAggregator
     return [] if urls.empty?
 
     responses = *FeedRequest.session.get(*urls)
-    responses.flat_map { |response| entries(response) }
+    responses.zip(urls).flat_map { |response, url| entries(response, url) }
   rescue StandardError => e
     return urls.flat_map { |url| posts_of([url]) } if urls.many?
 
-    add_error(e)
+    add_error(e, urls.first)
   end
 
-  def entries(response)
+  def entries(response, url)
     raise response.error if response.is_a?(HTTPX::ErrorResponse)
 
     response.status == 200 ? Feedjira.parse(response.to_s).entries : []
   rescue StandardError => e # for example, the response is not a feed
-    add_error(e)
+    add_error(e, url)
   end
 
-  # Gives no posts in place of the posts of the feed
-  def add_error(error)
+  # Gives no posts in place of the posts of the feed, and names the feed in the log
+  def add_error(error, url)
     errors.messages[:exception] = error.message
-    Rails.logger.error { error.message }
+    Rails.logger.error { "#{url}: #{error.message}" }
     []
   end
 end
