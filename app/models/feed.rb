@@ -20,8 +20,8 @@ class Feed < ApplicationRecord
     errors.add(:url, "#{@url} isn't valid")
   end
 
-  # The posts page requests all the feeds in one call. One URL that HTTPX refuses, such as a URL with no scheme or
-  # with a space, makes that page show no posts of any feed.
+  # Tells if HTTPX can request the URL. It refuses a URL with no scheme or with a space, for example.
+  # The posts page cannot show the posts of a feed with such a URL.
   def requestable_url?
     return false unless Twingly::URL.parse(url).valid?
 

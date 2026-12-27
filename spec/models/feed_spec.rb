@@ -25,7 +25,6 @@ RSpec.describe Feed do
       expect(feed).not_to be_valid
     end
 
-    # One such URL makes the posts page show no posts of any feed
     [
       'example.com/feed.xml', 'exämple.com/feed.xml', ' https://example.com/feed.xml', 'https://example.com/a b'
     ].each do |url|
