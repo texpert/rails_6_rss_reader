@@ -46,8 +46,9 @@ class PostsAggregator
 
   def entries(response, url)
     raise response.error if response.is_a?(HTTPX::ErrorResponse)
+    raise "The feed request failed (#{response.status})" if response.status != 200
 
-    response.status == 200 ? Feedjira.parse(response.to_s).entries : []
+    Feedjira.parse(response.to_s).entries
   rescue StandardError => e # for example, the response is not a feed
     add_error(e, url)
   end

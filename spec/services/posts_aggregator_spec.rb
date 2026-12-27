@@ -17,7 +17,11 @@ RSpec.describe PostsAggregator do
       '/no-date' => rss.call(item.call('Post with no date', nil)),
       '/no-feed' => '<html><body>This domain is for sale</body></html>'
     }
-    Capybara::Server.new(->(env) { [200, {}, [pages.fetch(env['PATH_INFO'])]] }).boot
+    app = lambda do |env|
+      page = pages[env['PATH_INFO']]
+      page ? [200, {}, [page]] : [404, {}, []]
+    end
+    Capybara::Server.new(app).boot
   end
 
   # The session refuses an address of this computer, so the examples allow the address of the server
@@ -83,6 +87,21 @@ RSpec.describe PostsAggregator do
     save_feed('/old')
 
     expect(result.errors.messages[:exception]).to eq('127.0.0.1 has no allowed IP addresses')
+  end
+
+  it 'gives the posts of the other feeds when a server answers with a status other than 200' do
+    %w[/gone /old].each { |path| save_feed(path) }
+
+    expect(result.map(&:title)).to eq(['Old post'])
+  end
+
+  it 'gives the status as the error, and names the feed in the log, when the only feed answers with such a status' do
+    logged = []
+    allow(Rails.logger).to receive(:error) { |*messages, &message| logged << (message ? message.call : messages.first) }
+    url = save_feed('/gone').url
+
+    expect(result.errors.messages[:exception]).to eq('The feed request failed (404)')
+    expect(logged).to include("#{url}: The feed request failed (404)")
   end
 
   it 'names each broken feed in the log' do
