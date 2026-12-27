@@ -1,6 +1,25 @@
 # frozen_string_literal: true
 
 class Uploader < Shrine
+  # The record is saved, but the processing of its file did not start.
+  class PromoteError < StandardError
+    attr_reader :record
+
+    def initialize(record, message)
+      @record = record
+      super(message)
+    end
+  end
+
+  class Attacher
+    # Shrine calls this method after the commit of the record.
+    def promote_cached(...)
+      super
+    rescue StandardError => e
+      raise PromoteError.new(record, e.message)
+    end
+  end
+
   def generate_location(_io, metadata: {}, **context)
     if (@record = context[:record])
       id = @record.id

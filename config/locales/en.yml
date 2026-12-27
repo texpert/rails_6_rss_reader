@@ -35,4 +35,5 @@ en:
     create_success: 'Feed was successfully created'
     update_success: 'Feed was successfully updated'
     destroy_success: 'Feed was successfully destroyed'
+    logo_error: 'The feed is saved, but its logo is not processed (%{message}). Choose the logo again.'
     logo_type_error: 'must be a GIF, JPEG, PNG, SVG, TIFF or WebP image'

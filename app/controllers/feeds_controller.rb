@@ -5,6 +5,11 @@ class FeedsController < ApplicationController
 
   before_action :set_feed, only: %i[show edit update destroy]
 
+  # In development, Que runs the job of the logo at once, so an error of the Lambda call arrives here
+  rescue_from Uploader::PromoteError do |error|
+    redirect_to edit_feed_path(error.record), alert: t('feeds.logo_error', message: error.message.truncate(300))
+  end
+
   # GET /feeds
   def index
     @pagy, @feeds = pagy(Feed.order(:title))
