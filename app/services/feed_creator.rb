@@ -4,6 +4,10 @@
 # It gives a Feed. When the feed is not saved, the Feed has the errors, and keeps the given URL and logo.
 # When the feed is saved but the processing of its logo fails, it raises Uploader::PromoteError.
 class FeedCreator
+  # An error of the feed request or of the feed itself. The form shows its message.
+  class FeedError < StandardError
+  end
+
   def self.run(params)
     new(params).run
   end
@@ -18,17 +22,16 @@ class FeedCreator
     check_params
     return feed if feed.errors.any?
 
-    response = FeedRequest.session.get(feed.url)
-    raise response.error if response.is_a?(HTTPX::ErrorResponse)
-    return with_error(:base, "The feed request failed (#{response.status})") if response.status != 200
-
-    feed.title = title_of(response)
+    feed.title = fetched_title
     feed.save!(validate: false) if feed.valid?
     feed
   rescue Uploader::PromoteError
     raise
-  rescue StandardError => e
+  rescue FeedError => e
     with_error(:base, e.message)
+  rescue StandardError => e # an error of the application: the log has its message, and the form has not
+    Rails.logger.error { "#{e.class}: #{e.message}" }
+    with_error(:base, I18n.t('feeds.create_error'))
   end
 
   private
@@ -41,8 +44,14 @@ class FeedCreator
     feed.logo_format
   end
 
-  def title_of(response)
+  def fetched_title
+    response = FeedRequest.session.get(feed.url)
+    raise response.error if response.is_a?(HTTPX::ErrorResponse)
+    raise "The feed request failed (#{response.status})" if response.status != 200
+
     Feedjira.parse(response.to_s).title.presence
+  rescue StandardError => e # for example, a network error or a response that is not a feed
+    raise FeedError, e.message
   end
 
   def with_error(attribute, message)

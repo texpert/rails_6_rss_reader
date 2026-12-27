@@ -207,6 +207,21 @@ RSpec.describe FeedCreator do
     end
   end
 
+  it 'gives a general message, and logs the error, for an error of the application' do
+    stub_response(200, rss)
+    create(:feed, url: params[:url])
+    # The feed passes the validation, so the unique index of the database refuses it, as for two requests at one time
+    allow(Feed).to receive(:new).and_wrap_original do |new_feed, *args|
+      new_feed.call(*args).tap { |record| allow(record).to receive(:valid?).and_return(true) }
+    end
+    logged = []
+    allow(Rails.logger).to receive(:error) { |*messages, &message| logged << (message ? message.call : messages.first) }
+
+    expect(feed).to be_new_record
+    expect(feed.errors.full_messages).to eq(['The feed is not saved, because the application has an error.'])
+    expect(logged).to include(a_string_starting_with('ActiveRecord::RecordNotUnique: '))
+  end
+
   it 'gives the message of a network error' do
     request = instance_double(HTTPX::Request, response: nil, options: nil, log_exception: nil, 'connection=': nil)
     stub_request(HTTPX::ErrorResponse.new(request, SocketError.new('unknown host')))
