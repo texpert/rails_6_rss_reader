@@ -127,21 +127,36 @@ RSpec.describe 'Feeds' do
     end
   end
 
-  # In development, Que also runs the delete job of the earlier logo at once
-  context 'when the deletion of the earlier logo fails after the save' do
+  # In development, Que also runs the delete job of a logo at once
+  context 'when the delete job of a stored logo fails' do
     let(:feed) do
       create(:feed, logo_data: { id: 'old.png', storage: 'store', metadata: { mime_type: 'image/png' } }.to_json)
     end
 
     before { allow(DeleteJob).to receive(:enqueue).and_raise('S3 is down') }
 
-    it 'opens the edit page with the error, and removes the new logo from the feed' do
+    it 'opens the edit page with the error after a logo change, and removes the new logo from the feed' do
       new_logo = { id: 'new.png', storage: 'cache', metadata: { mime_type: 'image/png' } }.to_json
       patch feed_path(feed), params: { feed: { logo: new_logo } }
 
       expect(response).to redirect_to(edit_feed_path(feed))
       expect(flash[:alert]).to eq('The feed is saved, but its logo is not processed. Choose the logo again.')
       expect(feed.reload.logo).to be_nil
+    end
+
+    it 'destroys the feed, and logs the error of the delete job' do
+      logged = []
+      allow(Rails.logger).to receive(:error) { |*messages, &message|
+        logged << (message ? message.call : messages.first)
+      }
+      delete feed_path(feed)
+
+      expect(response).to redirect_to(feeds_url)
+      expect(flash[:notice]).to eq('Feed was successfully destroyed')
+      expect(Feed).not_to exist(feed.id)
+      expect(logged).to include(
+        a_string_starting_with("The logo of Feed #{feed.id} is not deleted: RuntimeError: S3 is down")
+      )
     end
   end
 end

@@ -19,17 +19,25 @@ class Uploader < Shrine
     rescue StandardError => e
       raise unless cached? # the record has no new file to process
 
-      log_promote_error(e)
+      log_error(e, 'is not processed')
       remove_unprocessed_file
       raise PromoteError.new(record, e.message)
     end
 
     private
 
-    # The page of the user shows a general message, so the log has the detail of the error.
-    def log_promote_error(error)
+    # Shrine calls this method after the commit of a destroyed record. The record is gone, so an error of
+    # the delete job does not fail the request. The log has the error, and the file stays in its storage.
+    def activerecord_after_destroy
+      super
+    rescue StandardError => e
+      log_error(e, 'is not deleted')
+    end
+
+    # The page of the user shows a general message or no message, so the log has the detail of the error.
+    def log_error(error, problem)
       Shrine.logger.error do
-        ["The #{name} of #{record.class} #{record.id} is not processed: #{error.class}: #{error.message}",
+        ["The #{name} of #{record.class} #{record.id} #{problem}: #{error.class}: #{error.message}",
          *Rails.backtrace_cleaner.clean(error.backtrace)].join("\n")
       end
     end
