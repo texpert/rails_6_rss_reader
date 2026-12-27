@@ -9,6 +9,10 @@ require 'idnx'
 # so `Idnx::Idn2.lookup` now calls that function.
 # Without libidn2, idnx uses its own Ruby code, which does not read the locale. It then sets the constant `LIB`
 # outside its module, so `Idnx::LIB` does not exist.
+# That Ruby code keeps a capital letter, so "BÜCHER.de" gets the code of another domain. libidn2 changes
+# the domain to small letters before it encodes it, and the Ruby code now does the same.
 if defined?(Idnx::LIB) && Idnx::LIB.name == 'Idnx::Idn2'
   Idnx::Idn2.attach_function :idn2_lookup_ul, :idn2_lookup_u8, %i[string pointer int], :int
+elsif defined?(Idnx::Ruby)
+  Idnx::Ruby.singleton_class.prepend(Module.new { def lookup(hostname) = super(hostname.downcase) })
 end

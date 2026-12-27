@@ -30,4 +30,18 @@ RSpec.describe Idnx do
     expect(status).to be_success, output
     expect(output).to eq('xn--bcher-kva.de')
   end
+
+  it 'encodes a domain with capital letters as libidn2 does, on a computer with no libidn2' do
+    output, status = encode('BÜCHER.de', first: no_libidn2)
+
+    expect(status).to be_success, output
+    expect(output).to eq('xn--bcher-kva.de')
+  end
+
+  it 'encodes a domain with capital letters with libidn2' do
+    output, status = encode('BÜCHER.de')
+
+    expect(status).to be_success, output
+    expect(output).to eq('xn--bcher-kva.de')
+  end
 end
