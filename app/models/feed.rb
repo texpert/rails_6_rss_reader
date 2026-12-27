@@ -19,8 +19,9 @@ class Feed < ApplicationRecord
 
   # The upload script gives the data of a cached file as the logo. Only a forged request gives another String.
   # Shrine raises for such a value, so the feed keeps its logo and gets an error in place of the exception.
+  # An empty String comes from the hidden field of a form with no upload, and Shrine skips it.
   def logo=(value)
-    @malformed_logo = value.is_a?(String) && value.present? && !file_data?(value)
+    @malformed_logo = value.is_a?(String) && !value.empty? && !file_data?(value)
     super unless @malformed_logo
   rescue Shrine::Error # for example, the file is not in the cache storage
     @malformed_logo = true

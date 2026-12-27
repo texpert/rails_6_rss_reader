@@ -70,6 +70,13 @@ RSpec.describe Feed do
       end
     end
 
+    it 'refuses a logo value of white space only' do
+      feed.logo = ' '
+
+      expect(feed).not_to be_valid
+      expect(feed.errors.full_messages).to eq(["Logo isn't valid"])
+    end
+
     it 'accepts a logo again after a value that it refused' do
       feed.logo = 'x'
       feed.logo = { id: 'logo.webp', storage: 'cache', metadata: { mime_type: 'image/webp' } }.to_json
