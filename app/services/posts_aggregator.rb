@@ -36,7 +36,7 @@ class PostsAggregator
   def posts_of(urls)
     return [] if urls.empty?
 
-    responses = *HTTPX.plugin(:follow_redirects).max_redirects(42).get(*urls)
+    responses = *FeedRequest.session.get(*urls)
     responses.flat_map { |response| entries(response) }
   rescue StandardError => e
     return urls.flat_map { |url| posts_of([url]) } if urls.many?

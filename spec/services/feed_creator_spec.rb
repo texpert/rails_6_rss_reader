@@ -11,7 +11,7 @@ RSpec.describe FeedCreator do
   def stub_response(status, body = '') = stub_request(instance_double(HTTPX::Response, status:, to_s: body))
 
   def stub_request(response)
-    allow(HTTPX).to receive(:plugin).and_return(instance_double(HTTPX::Session, get: response))
+    allow(FeedRequest).to receive(:session).and_return(instance_double(HTTPX::Session, get: response))
   end
 
   it 'saves the feed with the title of the fetched feed' do
@@ -38,12 +38,12 @@ RSpec.describe FeedCreator do
   end
 
   it 'sends no request for an invalid URL, and gives a feed that keeps the URL' do
-    allow(HTTPX).to receive(:plugin)
+    allow(FeedRequest).to receive(:session)
     params[:url] = 'bad url'
 
     expect(feed).to be_new_record.and have_attributes(url: 'bad url')
     expect(feed.errors.full_messages).to eq(["Url isn't valid"])
-    expect(HTTPX).not_to have_received(:plugin)
+    expect(FeedRequest).not_to have_received(:session)
   end
 
   it 'gives the same error for a URL with no scheme' do
@@ -54,12 +54,12 @@ RSpec.describe FeedCreator do
   end
 
   it 'refuses a logo that is not an image, and sends no request' do
-    allow(HTTPX).to receive(:plugin)
+    allow(FeedRequest).to receive(:session)
     params[:logo] = { id: 'file.pdf', storage: 'cache', metadata: { mime_type: 'application/pdf' } }.to_json
 
     expect(feed).to be_new_record.and have_attributes(logo: nil)
     expect(feed.errors.full_messages).to eq(['Logo must be a GIF, JPEG, PNG, SVG, TIFF or WebP image'])
-    expect(HTTPX).not_to have_received(:plugin)
+    expect(FeedRequest).not_to have_received(:session)
   end
 
   it 'gives the status of a refused feed request' do
@@ -71,19 +71,59 @@ RSpec.describe FeedCreator do
 
   context 'when the URL of the feed redirects' do
     let(:params) { { url: "http://127.0.0.1:#{server.port}/old" } }
+    let(:target) { '/new' }
     let(:server) do
-      body = rss # RSpec locks the `let` values while it computes `feed`, so the thread of the server cannot read them
+      # RSpec locks the `let` values while it computes `feed`, so the thread of the server cannot read them
+      body = rss
+      location = target
       app = lambda do |env|
-        env['PATH_INFO'] == '/old' ? [301, { 'location' => '/new' }, []] : [200, {}, [body]]
+        env['PATH_INFO'] == '/old' ? [301, { 'location' => location }, []] : [200, {}, [body]]
       end
       Capybara::Server.new(app).boot
     end
 
-    # Only a public host is a valid feed URL, and the server of this example runs on this computer
-    before { allow(Twingly::URL).to receive(:parse).and_return(instance_double(Twingly::URL, valid?: true)) }
+    # Only a public host is a valid feed URL, and the server of this example runs on this computer.
+    # The session refuses an address of this computer too, so the example allows the address of the server.
+    before do
+      allow(Twingly::URL).to receive(:parse).and_return(instance_double(Twingly::URL, valid?: true))
+      allow(FeedRequest).to receive(:session).and_wrap_original do |session|
+        session.call(safe_private_ranges: '127.0.0.1')
+      end
+    end
 
     it 'saves the feed with the title of the redirect target, and keeps the given URL' do
       expect(feed).to be_persisted.and have_attributes(title: 'Example feed', url: params[:url])
+    end
+
+    context 'with an address of a private network as the target' do
+      let(:target) { 'http://169.254.169.254/feed.xml' }
+
+      it 'refuses the feed' do
+        expect(feed).to be_new_record
+        expect(feed.errors.full_messages).to eq(['169.254.169.254 has no allowed IP addresses'])
+      end
+    end
+  end
+
+  context 'when the URL of the feed gives an address of this computer' do
+    let(:params) { { url: "http://127.0.0.1:#{server.port}/feed.xml" } }
+    let(:requests) { [] }
+    let(:server) do
+      body = rss
+      received = requests
+      app = lambda do |env|
+        received << env['PATH_INFO']
+        [200, {}, [body]]
+      end
+      Capybara::Server.new(app).boot
+    end
+
+    before { allow(Twingly::URL).to receive(:parse).and_return(instance_double(Twingly::URL, valid?: true)) }
+
+    it 'refuses the feed and sends no request' do
+      expect(feed).to be_new_record
+      expect(feed.errors.full_messages).to eq(['127.0.0.1 has no allowed IP addresses'])
+      expect(requests).to be_empty
     end
   end
 

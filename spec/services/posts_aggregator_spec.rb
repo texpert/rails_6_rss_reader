@@ -20,6 +20,13 @@ RSpec.describe PostsAggregator do
     Capybara::Server.new(->(env) { [200, {}, [pages.fetch(env['PATH_INFO'])]] }).boot
   end
 
+  # The session refuses an address of this computer, so the examples allow the address of the server
+  before do
+    allow(FeedRequest).to receive(:session).and_wrap_original do |session|
+      session.call(safe_private_ranges: '127.0.0.1')
+    end
+  end
+
   # Only a public host is a valid feed URL, and the server runs on this computer
   def save_feed(path)
     build(:feed, url: "http://127.0.0.1:#{server.port}#{path}").tap { |feed| feed.save!(validate: false) }
@@ -58,6 +65,13 @@ RSpec.describe PostsAggregator do
     build(:feed, url: 'http://127.0.0.1:1/feed').save!(validate: false) # No server uses this port
 
     expect(result.map(&:title)).to eq(['Old post'])
+  end
+
+  it 'gives the error, and no posts, for a feed on an address of this computer' do
+    allow(FeedRequest).to receive(:session).and_call_original
+    save_feed('/old')
+
+    expect(result.errors.messages[:exception]).to eq('127.0.0.1 has no allowed IP addresses')
   end
 
   it 'gives only the posts of the feed with the given id' do

@@ -29,7 +29,7 @@ RSpec.describe 'Feeds' do
     it 'opens the edit page of the new feed with the error' do
       rss = '<rss version="2.0"><channel><title>New feed</title></channel></rss>'
       http_response = instance_double(HTTPX::Response, status: 200, to_s: rss)
-      allow(HTTPX).to receive(:plugin).and_return(instance_double(HTTPX::Session, get: http_response))
+      allow(FeedRequest).to receive(:session).and_return(instance_double(HTTPX::Session, get: http_response))
       post feeds_path, params: { feed: { url: 'https://example.com/feed.xml', logo: logo('new.png') } }
 
       expect(response).to redirect_to(edit_feed_path(Feed.find_by!(title: 'New feed')))

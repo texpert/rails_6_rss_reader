@@ -18,7 +18,7 @@ class FeedCreator
     check_params
     return feed if feed.errors.any?
 
-    response = HTTPX.plugin(:follow_redirects, max_redirects: 42).get(feed.url) # as PostsAggregator does
+    response = FeedRequest.session.get(feed.url)
     raise response.error if response.is_a?(HTTPX::ErrorResponse)
     return with_error(:base, "The feed request failed (#{response.status})") if response.status != 200
 
