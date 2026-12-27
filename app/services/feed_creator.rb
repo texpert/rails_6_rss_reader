@@ -29,8 +29,8 @@ class FeedCreator
     raise
   rescue FeedError => e
     with_error(:base, e.message)
-  rescue StandardError => e # an error of the application: the log has its message, and the form has not
-    Rails.logger.error { "#{e.class}: #{e.message}" }
+  rescue StandardError => e # an error of the application: the log has its message and backtrace, and the form has not
+    Rails.logger.error { ["#{e.class}: #{e.message}", *Rails.backtrace_cleaner.clean(e.backtrace)].join("\n") }
     with_error(:base, I18n.t('feeds.create_error'))
   end
 

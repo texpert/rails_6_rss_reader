@@ -207,7 +207,7 @@ RSpec.describe FeedCreator do
     end
   end
 
-  it 'gives a general message, and logs the error, for an error of the application' do
+  it 'gives a general message, and logs the error with its backtrace, for an error of the application' do
     stub_response(200, rss)
     create(:feed, url: params[:url])
     # The feed passes the validation, so the unique index of the database refuses it, as for two requests at one time
@@ -219,7 +219,9 @@ RSpec.describe FeedCreator do
 
     expect(feed).to be_new_record
     expect(feed.errors.full_messages).to eq(['The feed is not saved, because the application has an error.'])
-    expect(logged).to include(a_string_starting_with('ActiveRecord::RecordNotUnique: '))
+    expect(logged).to include(
+      a_string_starting_with('ActiveRecord::RecordNotUnique: ').and(match(%r{^app/services/feed_creator\.rb:\d+}))
+    )
   end
 
   it 'gives the message of a network error' do
