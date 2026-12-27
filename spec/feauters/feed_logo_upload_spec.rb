@@ -188,17 +188,25 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
 
     after { s3_gate.close }
 
-    it 'gives a usable form when the user goes back' do
+    it 'stops the upload, and gives a usable form when the user goes back' do
       expect(page).to have_button('Update Feed', disabled: true)
+      expect(page).to have_css('.progress-bar[aria-valuenow="100"]') # The browser sent the file, and waits for S3
+      # Records a stopped request in the window, which Turbo keeps for the next page
+      page.execute_script(<<~JS)
+        const abort = XMLHttpRequest.prototype.abort
+        XMLHttpRequest.prototype.abort = function () { window.uploadStopped = true; abort.call(this) }
+      JS
 
       click_link 'Back'
       expect(page).to have_no_css('.upload-file')
+      expect(page.evaluate_script('window.uploadStopped')).to be(true)
       page.go_back
 
       expect(page).to have_button('Update Feed', disabled: false)
       expect(page).to have_field(type: 'file', disabled: false)
       expect(page).to have_no_css('.upload-progress')
       expect(find('.upload-file').value).to be_blank # The file never reached S3
+      expect(page).to have_no_css('.upload-error')
     end
   end
 

@@ -9,10 +9,13 @@ const STALL_SECONDS = 30
 
 // Asks the Shrine presign endpoint where and how to upload the file.
 // A request with no answer gives no event, so the form would stay locked. The time limit stops such a request.
-async function presign(file, stallSeconds) {
+// The signal `leave` also stops the request: it tells that the user left the page.
+async function presign(file, stallSeconds, leave) {
   const query = new URLSearchParams({ filename: file.name }),
     controller = new AbortController(),
     stallTimer = setTimeout(() => controller.abort(), stallSeconds * 1000)
+
+  leave.addEventListener('abort', () => controller.abort(), { once: true })
 
   try {
     const response = await fetch(`${PRESIGN_PATH}?${query}`,
@@ -33,7 +36,8 @@ async function presign(file, stallSeconds) {
 }
 
 // Sends the file to the presigned URL in a POST request. XMLHttpRequest reports the progress of an upload, `fetch` does not.
-function send(file, { url, fields }, onProgress, stallSeconds) {
+// The signal `leave` stops the request, as in `presign`.
+function send(file, { url, fields }, onProgress, stallSeconds, leave) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest(),
       body = new FormData()
@@ -63,6 +67,7 @@ function send(file, { url, fields }, onProgress, stallSeconds) {
       reject(new Error(`The upload stopped after ${stallSeconds} seconds with no progress`))
     })
     xhr.addEventListener('loadend', () => clearTimeout(stallTimer))
+    leave.addEventListener('abort', () => xhr.abort(), { once: true })
     watchForStall()
     xhr.send(body)
   })
@@ -120,18 +125,24 @@ function fileUpload(fileInput) {
 
     if (!file) return
 
+    // Turbo keeps the document when the user leaves the page. The requests of the upload would then continue,
+    // and no form would use the file. So the next page stops them.
+    const leave = new AbortController(),
+      stopRequests = () => leave.abort()
+
     error.hidden = true
     showProgress(0)
     setBusy(true)
+    document.addEventListener('turbo:before-render', stopRequests)
 
     try {
       const stallSeconds = Number(fileInput.dataset.stallSeconds) || STALL_SECONDS,
-        presigned = await presign(file, stallSeconds),
+        presigned = await presign(file, stallSeconds, leave.signal),
         type = file.type || presigned.fields['Content-Type'] // the browser does not know each file type
 
       if (!fileInput.accept.split(',').includes(type)) throw new Error(fileInput.dataset.typeError)
 
-      await send(file, presigned, showProgress, stallSeconds)
+      await send(file, presigned, showProgress, stallSeconds, leave.signal)
 
       // The uploaded file data in the format that Shrine expects
       hiddenInput.value = JSON.stringify({
@@ -152,10 +163,13 @@ function fileUpload(fileInput) {
         showIfReadable(imagePreview)
       }
     } catch (exception) {
+      if (leave.signal.aborted) return // the user left the page, so no error shows
+
       error.textContent = exception.message
       error.hidden = false
       fileInput.value = ''
     } finally {
+      document.removeEventListener('turbo:before-render', stopRequests)
       setBusy(false)
     }
   })
