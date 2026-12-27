@@ -53,6 +53,15 @@ RSpec.describe FeedCreator do
     expect(feed.errors.full_messages).to eq(["Url isn't valid"])
   end
 
+  it 'refuses a logo that is not an image, and sends no request' do
+    allow(HTTPX).to receive(:plugin)
+    params[:logo] = { id: 'file.pdf', storage: 'cache', metadata: { mime_type: 'application/pdf' } }.to_json
+
+    expect(feed).to be_new_record.and have_attributes(logo: nil)
+    expect(feed.errors.full_messages).to eq(['Logo must be a GIF, JPEG, PNG, SVG, TIFF or WebP image'])
+    expect(HTTPX).not_to have_received(:plugin)
+  end
+
   it 'gives the status of a refused feed request' do
     stub_response(404)
 

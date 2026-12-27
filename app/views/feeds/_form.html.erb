@@ -24,7 +24,8 @@
       <div class="col-11">
         <%# The hidden field has no id: the label "Logo" finds the file field by the id %>
         <%= f.hidden_field :logo, id: nil, value: @feed.cached_logo_data, class: "upload-data" %>
-        <%= f.file_field :logo, class: "upload-file" %>
+        <%= f.file_field :logo, class: "upload-file", accept: DocumentTypes::SharpImage::VALUES.join(","),
+                         data: { type_error: "Logo #{t('feeds.logo_type_error')}" } %>
       </div>
     </div>
   </div>

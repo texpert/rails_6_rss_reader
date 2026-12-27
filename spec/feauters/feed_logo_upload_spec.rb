@@ -130,23 +130,32 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     end
   end
 
-  context 'when the user then uploads a file that is not an image' do
-    it 'removes the preview of the earlier image' do
+  context 'when the user then chooses a file that is not an image' do
+    it 'shows the error, uploads nothing and keeps the earlier logo' do
       expect(page).to have_css('.upload-preview img[src^="blob:"]')
+      allow(presigning_storage).to receive(:upload).and_call_original
       find('.upload-file').set(Rails.public_path.join('robots.txt').to_s)
 
-      expect(page).to have_css('.upload-preview img[src=""]', visible: :all)
-      expect(upload_data['metadata']).to include('filename' => 'robots.txt')
+      expect(page).to have_css('.upload-error', text: 'Logo must be a GIF, JPEG, PNG, SVG, TIFF or WebP image')
+      expect(page).to have_css('.upload-preview img[src^="blob:"]')
+      expect(upload_data['metadata']).to include('filename' => 'icon.png')
+      expect(presigning_storage).not_to have_received(:upload)
     end
   end
 
   context 'when the browser does not know the type of the file' do
-    def file = Rails.root.join('tmp/logo.wbmp').tap { |path| path.binwrite("\0\0\1\1\0") }
+    def file = Rails.root.join('tmp/logo.unknown').tap { |path| path.binwrite('RIFF') }
+
+    let(:presigning_storage) do
+      super().tap do |storage|
+        storage.define_singleton_method(:presign) { |id, **| super(id, content_type: 'image/webp') }
+      end
+    end
 
     after { file.delete }
 
     it 'gives the content type of the presign to the form' do
-      expect(page).to have_field(class: 'upload-data', type: :hidden, with: %r{"mime_type":"image/vnd\.wap\.wbmp"})
+      expect(page).to have_field(class: 'upload-data', type: :hidden, with: %r{"mime_type":"image/webp"})
     end
   end
 

@@ -36,6 +36,22 @@ RSpec.describe Feed do
       end
     end
 
+    it 'accepts a logo that the Lambda function can resize' do
+      feed.logo = { id: 'logo.webp', storage: 'cache', metadata: { mime_type: 'image/webp' } }.to_json
+
+      expect(feed).to be_valid
+    end
+
+    it 'refuses a logo that is not an image, and keeps the earlier logo' do
+      logo = { id: 'logo.png', storage: 'store', metadata: { mime_type: 'image/png' } }.to_json
+      feed = create(:feed, logo_data: logo)
+
+      expect(feed.update(logo: { id: 'a.pdf', storage: 'cache', metadata: { mime_type: 'application/pdf' } }.to_json))
+        .to be(false)
+      expect(feed.errors.full_messages).to eq(['Logo must be a GIF, JPEG, PNG, SVG, TIFF or WebP image'])
+      expect(feed.logo.id).to eq('logo.png')
+    end
+
     it 'accepts a URL with a letter that is not ASCII' do
       feed.url = 'https://example.com/café.xml'
 

@@ -35,3 +35,4 @@ en:
     create_success: 'Feed was successfully created'
     update_success: 'Feed was successfully updated'
     destroy_success: 'Feed was successfully destroyed'
+    logo_type_error: 'must be a GIF, JPEG, PNG, SVG, TIFF or WebP image'

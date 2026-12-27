@@ -20,6 +20,6 @@ RSpec.describe 'feeds/new' do
 
     assert_select 'label[for=feed_logo]', text: 'Logo'
     assert_select '#feed_logo', count: 1
-    assert_select 'input#feed_logo[type=file]'
+    assert_select 'input#feed_logo[type=file][accept*="image/png"]'
   end
 end

@@ -14,7 +14,8 @@ class FeedCreator
 
   def run
     feed.assign_attributes(@params)
-    return with_error(:url, "isn't valid") unless feed.requestable_url?
+    check_params
+    return feed if feed.errors.any?
 
     response = HTTPX.plugin(:follow_redirects, max_redirects: 42).get(feed.url) # as PostsAggregator does
     raise response.error if response.is_a?(HTTPX::ErrorResponse)
@@ -30,6 +31,11 @@ class FeedCreator
   private
 
   attr_reader :feed
+
+  def check_params
+    feed.errors.add(:url, "isn't valid") unless feed.requestable_url?
+    feed.logo_attacher.errors.each { |message| feed.errors.add(:logo, message) }
+  end
 
   def title_of(response)
     Feedjira.parse(response.to_s).title.presence || feed.url

@@ -83,7 +83,10 @@ function fileUpload(fileInput) {
     setBusy(true)
 
     try {
-      const presigned = await presign(file)
+      const presigned = await presign(file),
+        type = file.type || presigned.fields['Content-Type'] // the browser does not know each file type
+
+      if (!fileInput.accept.split(',').includes(type)) throw new Error(fileInput.dataset.typeError)
 
       await send(file, presigned, showProgress)
 
@@ -94,12 +97,11 @@ function fileUpload(fileInput) {
         metadata: {
           size: file.size,
           filename: file.name,
-          mime_type: file.type || presigned.fields['Content-Type'], // the browser does not know each file type
+          mime_type: type,
         }
       })
 
-      // The preview of an earlier image would show the wrong logo
-      if (imagePreview) imagePreview.src = file.type.startsWith('image/') ? URL.createObjectURL(file) : ''
+      if (imagePreview) imagePreview.src = URL.createObjectURL(file)
     } catch (exception) {
       error.textContent = exception.message
       error.hidden = false

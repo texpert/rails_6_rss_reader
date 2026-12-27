@@ -16,6 +16,14 @@ class LambdaUploader < Uploader
   }
 
   plugin :versions
+  plugin :validation_helpers
+  plugin :remove_invalid # a refused file does not stay in the form
+
+  # The browser gives the type of a file that it uploads directly to S3. This check thus stops a mistake of the user,
+  # and not a forged request.
+  Attacher.validate do
+    validate_mime_type DocumentTypes::SharpImage::VALUES, message: I18n.t('feeds.logo_type_error') if name == :logo
+  end
 
   def lambda_process_versions(io, context)
     assembly = {
