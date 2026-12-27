@@ -20,6 +20,12 @@ RSpec.describe FeedCreator do
     expect(feed).to be_persisted.and have_attributes(title: 'Example feed', url: params[:url], errors: be_empty)
   end
 
+  it 'saves the title with no white space around it, and with one space between two words' do
+    stub_response(200, "<rss version=\"2.0\"><channel><title>\n  Example\n  feed \n</title></channel></rss>")
+
+    expect(feed).to be_persisted.and have_attributes(title: 'Example feed')
+  end
+
   it 'saves each feed that has no title with its URL as the title' do
     stub_response(200, '<rss version="2.0"><channel><title> </title></channel></rss>')
     urls = %w[https://example.com/one.xml https://example.com/two.xml]

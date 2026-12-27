@@ -49,7 +49,8 @@ class FeedCreator
     raise response.error if response.is_a?(HTTPX::ErrorResponse)
     raise "The feed request failed (#{response.status})" if response.status != 200
 
-    Feedjira.parse(response.to_s).title.presence
+    # The XML can have the title on a line of its own. Feedjira then gives the title with that white space.
+    Feedjira.parse(response.to_s).title&.squish.presence
   rescue StandardError => e # for example, a network error or a response that is not a feed
     raise FeedError, e.message
   end
