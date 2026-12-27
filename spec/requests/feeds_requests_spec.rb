@@ -87,13 +87,13 @@ RSpec.describe 'Feeds' do
 
       after { FileUtils.rm_f(cached_file.storage.path(cached_file.id)) }
 
-      it 'removes the logo from the feed and from the cache storage, so the form has no logo to send again' do
+      it 'removes the logo from the feed and from the cache storage, so the edit page shows no logo' do
         patch feed_path(feed1), params: { feed: { logo: cached_file.to_json } }
 
         expect(feed1.reload.logo).to be_nil
         expect(cached_file.exists?).to be(false)
         follow_redirect!
-        assert_select('input.upload-data') { |fields| expect(fields.first['value']).to be_blank }
+        assert_select('.upload-preview img') { |images| expect(images.first['src']).to be_blank }
       end
 
       it 'removes the logo from the feed when the cache storage cannot delete the file' do
