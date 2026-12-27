@@ -23,7 +23,7 @@ class Feed < ApplicationRecord
       return if %w[example test].include?(last_host_segment)
     end
 
-    errors.add(:url, "#{@url} isn't valid")
+    errors.add(:url, "isn't valid")
   end
 
   # Tells if HTTPX can request the URL. It refuses a URL with no scheme or with a space, for example.

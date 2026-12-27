@@ -23,6 +23,7 @@ RSpec.describe Feed do
       feed.url = 'invalid url'
 
       expect(feed).not_to be_valid
+      expect(feed.errors.full_messages).to eq(["Url isn't valid"])
     end
 
     [
