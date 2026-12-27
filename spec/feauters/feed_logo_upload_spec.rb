@@ -235,6 +235,31 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     end
   end
 
+  context 'when the user uploads a second logo' do
+    def other_file = Rails.root.join('tmp/other-logo.png').tap { |path| FileUtils.cp(file, path) }
+
+    # Writes "kept" or "released" into a data attribute of the page: a request for a released object URL fails
+    def read_state_of(preview, attribute)
+      page.execute_script(<<~JS, preview, attribute)
+        fetch(arguments[0]).then(() => 'kept', () => 'released')
+          .then(state => { document.body.dataset[arguments[1]] = state })
+      JS
+    end
+
+    after { other_file.delete }
+
+    it 'releases the object URL of the first preview, and keeps that of the second preview' do
+      first_preview = find('.upload-preview img[src^="blob:"]')[:src]
+      find('.upload-file').set(other_file.to_s)
+      expect(page).to have_no_css(%(.upload-preview img[src="#{first_preview}"]))
+      second_preview = find('.upload-preview img[src^="blob:"]')[:src]
+
+      read_state_of(first_preview, 'first')
+      read_state_of(second_preview, 'second')
+      expect(page).to have_css('body[data-first="released"][data-second="kept"]')
+    end
+  end
+
   context 'when the presign request gets no answer' do
     def other_file = Rails.root.join('tmp/other-logo.png').tap { |path| FileUtils.cp(file, path) }
 

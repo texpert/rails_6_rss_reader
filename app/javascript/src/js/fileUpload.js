@@ -145,6 +145,9 @@ function fileUpload(fileInput) {
       })
 
       if (imagePreview) {
+        // The page no longer shows the preview of an earlier upload, so the browser can release that file
+        if (imagePreview.src.startsWith('blob:')) URL.revokeObjectURL(imagePreview.src)
+
         imagePreview.src = URL.createObjectURL(file)
         showIfReadable(imagePreview)
       }
