@@ -19,8 +19,9 @@ class PostsAggregator
     return self if posts.empty? && errors.messages.any?
 
     posts.sort_by { |post| post.published || Time.zone.at(0) }.reverse
-  rescue StandardError => e
-    errors.messages[:exception] = e.message
+  rescue StandardError => e # an error of the application: the log has its message and backtrace, and the page has not
+    Rails.logger.error { ["#{e.class}: #{e.message}", *Rails.backtrace_cleaner.clean(e.backtrace)].join("\n") }
+    errors.messages[:exception] = I18n.t('posts.index_error')
     self
   end
 

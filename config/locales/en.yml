@@ -38,3 +38,5 @@ en:
     destroy_success: 'Feed was successfully destroyed'
     logo_error: 'The feed is saved, but its logo is not processed. Choose the logo again.'
     logo_type_error: 'must be a GIF, JPEG, PNG, SVG, TIFF or WebP image'
+  posts:
+    index_error: 'The posts are not shown, because the application has an error.'

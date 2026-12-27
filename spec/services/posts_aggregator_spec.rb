@@ -119,6 +119,18 @@ RSpec.describe PostsAggregator do
     expect(logged).to include("#{url}: No valid parser for XML.", a_string_starting_with('http://127.0.0.1:1/feed: '))
   end
 
+  it 'gives a general message, and logs the error with its backtrace, for an error of the application' do
+    logged = []
+    allow(Rails.logger).to receive(:error) { |*messages, &message| logged << (message ? message.call : messages.first) }
+    allow(Feed).to receive(:pluck).and_raise(ActiveRecord::ConnectionNotEstablished, 'the database is down')
+
+    expect(result.errors.messages[:exception]).to eq('The posts are not shown, because the application has an error.')
+    expect(logged).to include(
+      a_string_starting_with('ActiveRecord::ConnectionNotEstablished: the database is down')
+        .and(match(%r{^app/services/posts_aggregator\.rb:\d+}))
+    )
+  end
+
   it 'gives only the posts of the feed with the given id' do
     save_feed('/old')
     params[:feed_id] = save_feed('/new').id
