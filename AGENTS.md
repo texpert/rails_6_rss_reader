@@ -2,7 +2,7 @@
 
 This repository is a Rails application that reads RSS feeds. It uses PostgreSQL, and shakapacker with webpack for its JavaScript. `.tool-versions` pins Ruby, Node.js and Yarn. The rules below apply to every task.
 
-**Known problems:** read the list at the top of `README.md` before you change the upload or the health check. When you fix a problem, remove it from the list in the same PR.
+**Known problems:** read the list at the top of `README.md` before you change the upload, the feed request or the health check. When you fix a problem, remove it from the list in the same PR.
 
 ## Purpose
 
