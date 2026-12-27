@@ -2,12 +2,22 @@
 
 require 'rails_helper'
 
+# Capybara starts a server and a browser for each application object. This object is the same for all the examples,
+# so they share one server and one browser. It passes each request to the Rack applications of the current example.
+module UploadSpecApp
+  class << self
+    attr_accessor :current
+
+    delegate :call, to: :current
+  end
+end
+
 RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
   def file = Rails.public_path.join('icon.png')
   def upload_data = JSON.parse(find('.upload-data', visible: :hidden).value)
 
   # The Rack application of each path on the Capybara server
-  def rack_apps = { '/fake-s3' => fake_s3, '/' => Capybara.app }
+  def rack_apps = { '/fake-s3' => fake_s3, '/' => Rails.application }
 
   let(:feed) { create(:feed) }
   let(:s3_status) { 204 }
@@ -43,7 +53,8 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
   around do |example|
     rails_app = Capybara.app
     cache_storage = Shrine.storages[:cache]
-    Capybara.app = Rack::URLMap.new(rack_apps)
+    UploadSpecApp.current = Rack::URLMap.new(rack_apps)
+    Capybara.app = UploadSpecApp
     Shrine.storages[:cache] = presigning_storage
     example.run
   ensure
@@ -57,12 +68,7 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     find('input.upload-file:not([name])').set(file.to_s)
   end
 
-  after do
-    presigning_storage.clear!
-    # Capybara starts a browser for each application, so for each example here, and closes none before the end.
-    # `page.quit` also deletes the errors of the application, which Capybara raises after this hook.
-    page.driver.quit
-  end
+  after { presigning_storage.clear! }
 
   it 'uploads the file to the presigned URL and gives the cached file to the form' do
     expect(page).to have_css('.upload-preview img[src^="blob:"]')
