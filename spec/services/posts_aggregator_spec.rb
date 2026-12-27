@@ -21,7 +21,7 @@ RSpec.describe PostsAggregator do
       page = pages[env['PATH_INFO']]
       page ? [200, {}, [page]] : [404, {}, []]
     end
-    Capybara::Server.new(app).boot
+    FeedServer.first.serve(app)
   end
 
   # The session refuses an address of this computer, so the examples allow the address of the server
@@ -77,7 +77,7 @@ RSpec.describe PostsAggregator do
     stub_const('FeedRequest::TIME_LIMIT', 0.5)
     logged = []
     allow(Rails.logger).to receive(:error) { |*messages, &message| logged << (message ? message.call : messages.first) }
-    slow_server = Capybara::Server.new(->(_env) { sleep(2) && [200, {}, ['']] }).boot
+    slow_server = FeedServer.second.serve(->(_env) { sleep(2) && [200, {}, ['']] })
     slow_url = "http://127.0.0.1:#{slow_server.port}/feed"
     build(:feed, url: slow_url).save!(validate: false)
     save_feed('/old')

@@ -108,7 +108,7 @@ RSpec.describe FeedCreator do
       app = lambda do |env|
         env['PATH_INFO'] == '/old' ? [301, { 'location' => location }, []] : [200, {}, [body]]
       end
-      Capybara::Server.new(app).boot
+      FeedServer.first.serve(app)
     end
 
     # Only a public host is a valid feed URL, and the server of this example runs on this computer.
@@ -144,7 +144,7 @@ RSpec.describe FeedCreator do
         received << env['PATH_INFO']
         [200, {}, [body]]
       end
-      Capybara::Server.new(app).boot
+      FeedServer.first.serve(app)
     end
 
     before { allow(Twingly::URL).to receive(:parse).and_return(instance_double(Twingly::URL, valid?: true)) }
@@ -170,7 +170,7 @@ RSpec.describe FeedCreator do
           else [200, {}, [body]]
         end
       end
-      Capybara::Server.new(app).boot
+      FeedServer.first.serve(app)
     end
 
     # The server of these examples runs on this computer, so the examples allow its address
