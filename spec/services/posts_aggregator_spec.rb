@@ -75,11 +75,16 @@ RSpec.describe PostsAggregator do
   # so a slow feed also stops the feeds that wait behind it on that host.
   it 'gives the posts of the other feeds when a server answers after the time limit' do
     stub_const('FeedRequest::TIME_LIMIT', 0.5)
+    logged = []
+    allow(Rails.logger).to receive(:error) { |*messages, &message| logged << (message ? message.call : messages.first) }
     slow_server = Capybara::Server.new(->(_env) { sleep(2) && [200, {}, ['']] }).boot
-    build(:feed, url: "http://127.0.0.1:#{slow_server.port}/feed").save!(validate: false)
+    slow_url = "http://127.0.0.1:#{slow_server.port}/feed"
+    build(:feed, url: slow_url).save!(validate: false)
     save_feed('/old')
 
     expect(result.map(&:title)).to eq(['Old post'])
+    # Without the time limit, the slow server gives an empty body, which is another error
+    expect(logged).to include("#{slow_url}: Timed out after 0.5 seconds")
   end
 
   it 'gives the error, and no posts, for a feed on an address of this computer' do
