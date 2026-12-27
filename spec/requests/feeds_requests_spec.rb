@@ -51,7 +51,7 @@ RSpec.describe 'Feeds' do
 
   # In development, Que runs the job of the logo at once, so an error of the Lambda call comes after the save
   context 'when the processing of the logo fails after the save' do
-    let(:message) { 'The feed is saved, but its logo is not processed (Lambda is down). Choose the logo again.' }
+    let(:message) { 'The feed is saved, but its logo is not processed. Choose the logo again.' }
 
     def logo(id) = { id:, storage: 'cache', metadata: { mime_type: 'image/png' } }.to_json
 
@@ -77,6 +77,19 @@ RSpec.describe 'Feeds' do
       patch feed_path(feed1), params: { feed: { logo: logo('second.png') } }
       expect(response).to redirect_to(feed_path(feed1))
       expect(PromoteJob).to have_received(:enqueue).with(any_args, include('id' => 'second.png'))
+    end
+
+    it 'logs the error of the processing, which the page does not show' do
+      logged = []
+      allow(Rails.logger).to receive(:error) { |*messages, &message|
+        logged << (message ? message.call : messages.first)
+      }
+      patch feed_path(feed1), params: { feed: { logo: logo('first.png') } }
+
+      expect(logged).to include(
+        a_string_starting_with("The logo of Feed #{feed1.id} is not processed: RuntimeError: Lambda is down")
+          .and(match(%r{^app/uploaders/uploader\.rb:\d+}))
+      )
     end
 
     context 'with the logo in the cache storage' do

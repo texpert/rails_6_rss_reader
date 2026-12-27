@@ -16,11 +16,20 @@ class Uploader < Shrine
     def promote_cached(...)
       super
     rescue StandardError => e
+      log_promote_error(e)
       remove_unprocessed_file
       raise PromoteError.new(record, e.message)
     end
 
     private
+
+    # The page of the user shows a general message, so the log has the detail of the error.
+    def log_promote_error(error)
+      Shrine.logger.error do
+        ["The #{name} of #{record.class} #{record.id} is not processed: #{error.class}: #{error.message}",
+         *Rails.backtrace_cleaner.clean(error.backtrace)].join("\n")
+      end
+    end
 
     # No job will process the cached file, and Shrine starts no processing for a file that did not change.
     # The record would thus keep a logo that has no versions. So the record loses the file, and the user
