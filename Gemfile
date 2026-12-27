@@ -9,6 +9,7 @@ gem 'bootsnap', '>= 1.27.1', require: false
 gem 'dartsass-sprockets'
 gem 'feedjira'
 gem 'httpx'
+gem 'idnx' # HTTPX needs it for a domain with a letter that is not ASCII
 gem 'json', '< 3.0.0'
 gem 'openssl'
 gem 'pagy'

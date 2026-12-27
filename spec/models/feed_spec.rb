@@ -57,5 +57,12 @@ RSpec.describe Feed do
 
       expect(feed).to be_valid
     end
+
+    it 'accepts a URL whose domain has a letter that is not ASCII' do
+      feed.url = 'https://bücher.de/feed.xml'
+
+      expect(feed).to be_valid
+      expect(HTTPX::Session.new.build_request('GET', feed.url).uri.host).to eq('xn--bcher-kva.de')
+    end
   end
 end
