@@ -27,6 +27,13 @@ RSpec.describe 'Feeds' do
     expect(titles).to eq(['Feed #1', 'Feed #2', 'https://example.com/untitled.xml', 'zebra'])
   end
 
+  it 'ignores a title in an update request, because the title of a feed is read-only' do
+    patch feed_path(feed1), params: { feed: { title: 'Other title', url: feed1.url } }
+
+    expect(response).to redirect_to(feed_path(feed1))
+    expect(feed1.reload.title).to eq('Feed #1')
+  end
+
   # In development, Que runs the job of the logo at once, so an error of the Lambda call comes after the save
   context 'when the processing of the logo fails after the save' do
     let(:message) { 'The feed is saved, but its logo is not processed (Lambda is down). Choose the logo again.' }

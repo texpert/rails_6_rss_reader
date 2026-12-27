@@ -58,7 +58,8 @@ class FeedsController < ApplicationController
     @feed = Feed.find(params.expect(:id))
   end
 
+  # The title is read-only: FeedCreator takes it from the fetched feed
   def feed_params
-    params.expect(feed: %i[title url logo])
+    params.expect(feed: %i[url logo])
   end
 end
