@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Uploader < Shrine
-  # The record is saved, but the processing of its file did not start.
+  # The record is saved, but the processing of its file did not start. The record no longer has the file.
   class PromoteError < StandardError
     attr_reader :record
 
@@ -16,7 +16,27 @@ class Uploader < Shrine
     def promote_cached(...)
       super
     rescue StandardError => e
+      remove_unprocessed_file
       raise PromoteError.new(record, e.message)
+    end
+
+    private
+
+    # No job will process the cached file. A form of the record would send that file again, and Shrine starts
+    # no processing for a file that did not change. The record thus loses the file, and the user chooses it again.
+    def remove_unprocessed_file
+      unprocessed_file = file
+      @previous = nil # the record has no change of the file to complete
+      set(nil)
+      persist
+      delete_from_cache(unprocessed_file)
+    end
+
+    # Shrine deletes no cached file. A failed deletion must not hide the error of the processing.
+    def delete_from_cache(cached_file)
+      cached_file.delete
+    rescue StandardError => e
+      Shrine.logger.error { "The cached file #{cached_file.id} is not deleted: #{e.message}" }
     end
   end
 

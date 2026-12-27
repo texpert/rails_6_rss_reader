@@ -47,5 +47,32 @@ RSpec.describe 'Feeds' do
       expect(response).to redirect_to(feed_path(feed1))
       expect(PromoteJob).to have_received(:enqueue).with(any_args, include('id' => 'second.png'))
     end
+
+    context 'with the logo in the cache storage' do
+      # The file that the upload script sends to the cache storage
+      let(:cached_file) do
+        LambdaUploader.upload(StringIO.new('logo'), :cache, metadata: { 'mime_type' => 'image/png' })
+      end
+
+      after { FileUtils.rm_f(cached_file.storage.path(cached_file.id)) }
+
+      it 'removes the logo from the feed and from the cache storage, so the form has no logo to send again' do
+        patch feed_path(feed1), params: { feed: { logo: cached_file.to_json } }
+
+        expect(feed1.reload.logo).to be_nil
+        expect(cached_file.exists?).to be(false)
+        follow_redirect!
+        assert_select('input.upload-data') { |fields| expect(fields.first['value']).to be_blank }
+      end
+
+      it 'removes the logo from the feed when the cache storage cannot delete the file' do
+        allow(cached_file.storage).to receive(:delete).and_raise('S3 is down')
+        patch feed_path(feed1), params: { feed: { logo: cached_file.to_json } }
+
+        expect(response).to redirect_to(edit_feed_path(feed1))
+        expect(flash[:alert]).to eq(message)
+        expect(feed1.reload.logo).to be_nil
+      end
+    end
   end
 end
