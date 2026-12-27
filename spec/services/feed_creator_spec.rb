@@ -8,8 +8,10 @@ RSpec.describe FeedCreator do
   let(:params) { { url: 'https://example.com/feed.xml' } }
   let(:rss) { '<rss version="2.0"><channel><title>Example feed</title></channel></rss>' }
 
-  def stub_response(status, body = '')
-    allow(HTTPX).to receive(:get).and_return(instance_double(HTTPX::Response, status:, to_s: body))
+  def stub_response(status, body = '') = stub_request(instance_double(HTTPX::Response, status:, to_s: body))
+
+  def stub_request(response)
+    allow(HTTPX).to receive(:plugin).and_return(instance_double(HTTPX::Session, get: response))
   end
 
   it 'saves the feed with the title of the fetched feed' do
@@ -27,12 +29,12 @@ RSpec.describe FeedCreator do
   end
 
   it 'sends no request for an invalid URL, and gives a feed that keeps the URL' do
-    allow(HTTPX).to receive(:get)
+    allow(HTTPX).to receive(:plugin)
     params[:url] = 'bad url'
 
     expect(feed).to be_new_record.and have_attributes(url: 'bad url')
     expect(feed.errors.full_messages).to eq(["Url isn't valid"])
-    expect(HTTPX).not_to have_received(:get)
+    expect(HTTPX).not_to have_received(:plugin)
   end
 
   it 'gives the status of a refused feed request' do
@@ -42,9 +44,27 @@ RSpec.describe FeedCreator do
     expect(feed.errors.full_messages).to eq(['The feed request failed (404)'])
   end
 
+  context 'when the URL of the feed redirects' do
+    let(:params) { { url: "http://127.0.0.1:#{server.port}/old" } }
+    let(:server) do
+      body = rss # RSpec locks the `let` values while it computes `feed`, so the thread of the server cannot read them
+      app = lambda do |env|
+        env['PATH_INFO'] == '/old' ? [301, { 'location' => '/new' }, []] : [200, {}, [body]]
+      end
+      Capybara::Server.new(app).boot
+    end
+
+    # Only a public host is a valid feed URL, and the server of this example runs on this computer
+    before { allow(Twingly::URL).to receive(:parse).and_return(instance_double(Twingly::URL, valid?: true)) }
+
+    it 'saves the feed with the title of the redirect target, and keeps the given URL' do
+      expect(feed).to be_persisted.and have_attributes(title: 'Example feed', url: params[:url])
+    end
+  end
+
   it 'gives the message of a network error' do
     request = instance_double(HTTPX::Request, response: nil, options: nil, log_exception: nil, 'connection=': nil)
-    allow(HTTPX).to receive(:get).and_return(HTTPX::ErrorResponse.new(request, SocketError.new('unknown host')))
+    stub_request(HTTPX::ErrorResponse.new(request, SocketError.new('unknown host')))
 
     expect(feed).to be_new_record
     expect(feed.errors.full_messages).to eq(['unknown host'])

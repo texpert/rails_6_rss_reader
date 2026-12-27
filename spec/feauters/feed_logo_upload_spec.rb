@@ -115,7 +115,8 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
 
     it 'shows the error and keeps the URL and the uploaded logo for the next submit' do
       rss = '<rss version="2.0"><channel><title>Example feed</title></channel></rss>'
-      allow(HTTPX).to receive(:get).and_return(instance_double(HTTPX::Response, status: 200, to_s: rss))
+      response = instance_double(HTTPX::Response, status: 200, to_s: rss)
+      allow(HTTPX).to receive(:plugin).and_return(instance_double(HTTPX::Session, get: response))
 
       expect(page).to have_css('.alert-danger', text: "Url isn't valid")
       expect(page).to have_field('Url', with: 'bad url')
