@@ -57,6 +57,7 @@ RSpec.describe Feed do
     [
       'x', '[]', 'null', '{"id":"a.png"}', '{"id":1,"storage":"cache"}',
       '{"id":"a.png","storage":"cache","metadata":[1]}',
+      '{"id":"a.png","storage":"cache","metadata":{"mime_type":"image/png","size":1e999}}',
       '{"id":"a.png","storage":"store","metadata":{"mime_type":"image/png"}}',
       '{"original":{"id":"a.png","storage":"cache","metadata":{"mime_type":"image/png"}}}'
     ].each do |value|

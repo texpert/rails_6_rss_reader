@@ -55,12 +55,14 @@ class Feed < ApplicationRecord
 
   private
 
-  # Tells if the value is the JSON of one uploaded file
+  # Tells if the value is the JSON of one uploaded file. JSON reads a number such as 1e999 as Infinity,
+  # and cannot write that number again. Shrine writes the data as JSON, so such a value is no file data.
   def file_data?(value)
     data = JSON.parse(value)
+    JSON.generate(data)
     data.is_a?(Hash) && data['id'].is_a?(String) && data['storage'].is_a?(String) &&
       data.fetch('metadata', {}).is_a?(Hash)
-  rescue JSON::ParserError
+  rescue JSON::JSONError # JSON cannot read the value, or cannot write the data
     false
   end
 end
