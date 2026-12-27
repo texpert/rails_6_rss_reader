@@ -25,4 +25,13 @@ RSpec.describe 'Posts' do
       expect(response.body).to include(post1.title, post2.title)
     end
   end
+
+  it 'shows the message of the error when no feed gives a post' do
+    create(:feed)
+    page = instance_double(HTTPX::Response, status: 200, to_s: '<html></html>')
+    allow(FeedRequest).to receive(:session).and_return(instance_double(HTTPX::Session, get: page))
+    get posts_path
+
+    expect(css_select('.alert-danger p').text.strip).to eq('No valid parser for XML.')
+  end
 end

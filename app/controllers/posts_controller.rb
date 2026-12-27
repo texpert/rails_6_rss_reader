@@ -6,7 +6,12 @@ class PostsController < ApplicationController
   # GET /posts
   def index
     result = PostsAggregator.run(params)
-    result.respond_to?(:errors) ? (flash.now[:alert] = result.errors.messages) : (@pagy, @posts = pagy(:offset, result))
-    @posts ||= [] # rubocop:disable Naming/MemoizedInstanceVariableName
+
+    if result.respond_to?(:errors) # no feed gave a post
+      flash.now[:alert] = result.errors.messages[:exception]
+      @posts = []
+    else
+      @pagy, @posts = pagy(:offset, result)
+    end
   end
 end

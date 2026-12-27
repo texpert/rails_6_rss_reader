@@ -20,7 +20,7 @@ class PostsAggregator
 
     posts.sort_by { |post| post.published || Time.zone.at(0) }.reverse
   rescue StandardError => e
-    errors.messages[:exception] = e
+    errors.messages[:exception] = e.message
     self
   end
 
