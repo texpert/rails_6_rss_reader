@@ -235,6 +235,39 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     end
   end
 
+  context 'when the presign request gets no answer' do
+    def other_file = Rails.root.join('tmp/other-logo.png').tap { |path| FileUtils.cp(file, path) }
+
+    # The storage answers the first presign request at once, and the second request only after the example
+    def presign_gate = @presign_gate ||= Queue.new.push(:answer)
+
+    let(:presigning_storage) do
+      gate = presign_gate
+      super().tap do |storage|
+        storage.define_singleton_method(:presign) do |id, **options|
+          gate.pop
+          super(id, **options)
+        end
+      end
+    end
+
+    after do
+      presign_gate.close
+      other_file.delete
+    end
+
+    it 'stops the request after the time limit, shows the error and keeps the form usable' do
+      expect(page).to have_css('.upload-preview img[src^="blob:"]')
+      page.execute_script("document.querySelector('.upload-file').dataset.stallSeconds = '2'")
+      find('.upload-file').set(other_file.to_s)
+
+      message = 'The presign request stopped after 2 seconds with no answer'
+      expect(page).to have_css('.upload-error', text: message, wait: 10)
+      expect(page).to have_button('Update Feed', disabled: false)
+      expect(page).to have_field(type: 'file', disabled: false)
+    end
+  end
+
   context 'when the presign request fails' do
     def rack_apps = super.merge('/s3/params' => ->(_env) { [503, {}, []] })
 

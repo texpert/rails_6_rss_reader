@@ -3,18 +3,33 @@
 
 const PRESIGN_PATH = '/s3/params'
 
-// An upload stops after this time with no progress, in seconds. The file field can give another time in
-// `data-stall-seconds`.
+// An upload stops after this time with no progress, and a presign request after this time with no answer,
+// in seconds. The file field can give another time in `data-stall-seconds`.
 const STALL_SECONDS = 30
 
 // Asks the Shrine presign endpoint where and how to upload the file.
-async function presign(file) {
-  const query = new URLSearchParams({ filename: file.name })
-  const response = await fetch(`${PRESIGN_PATH}?${query}`, { headers: { Accept: 'application/json' } })
+// A request with no answer gives no event, so the form would stay locked. The time limit stops such a request.
+async function presign(file, stallSeconds) {
+  const query = new URLSearchParams({ filename: file.name }),
+    controller = new AbortController(),
+    stallTimer = setTimeout(() => controller.abort(), stallSeconds * 1000)
 
-  if (!response.ok) throw new Error(`The presign request failed (${response.status})`)
+  try {
+    const response = await fetch(`${PRESIGN_PATH}?${query}`,
+      { headers: { Accept: 'application/json' }, signal: controller.signal })
 
-  return response.json()
+    if (!response.ok) throw new Error(`The presign request failed (${response.status})`)
+
+    return await response.json()
+  } catch (exception) {
+    if (controller.signal.aborted) {
+      throw new Error(`The presign request stopped after ${stallSeconds} seconds with no answer`)
+    }
+
+    throw exception
+  } finally {
+    clearTimeout(stallTimer)
+  }
 }
 
 // Sends the file to the presigned URL in a POST request. XMLHttpRequest reports the progress of an upload, `fetch` does not.
@@ -110,12 +125,13 @@ function fileUpload(fileInput) {
     setBusy(true)
 
     try {
-      const presigned = await presign(file),
+      const stallSeconds = Number(fileInput.dataset.stallSeconds) || STALL_SECONDS,
+        presigned = await presign(file, stallSeconds),
         type = file.type || presigned.fields['Content-Type'] // the browser does not know each file type
 
       if (!fileInput.accept.split(',').includes(type)) throw new Error(fileInput.dataset.typeError)
 
-      await send(file, presigned, showProgress, Number(fileInput.dataset.stallSeconds) || STALL_SECONDS)
+      await send(file, presigned, showProgress, stallSeconds)
 
       // The uploaded file data in the format that Shrine expects
       hiddenInput.value = JSON.stringify({
