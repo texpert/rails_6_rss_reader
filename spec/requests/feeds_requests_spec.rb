@@ -27,6 +27,14 @@ RSpec.describe 'Feeds' do
     expect(titles).to eq(['Feed #1', 'Feed #2', 'https://example.com/untitled.xml', 'zebra'])
   end
 
+  it 'lists a feed whose saved title has no visible character at the place of its URL' do
+    create(:feed, title: ' ', url: 'https://example.com/blank.xml')
+    get feeds_path
+
+    titles = css_select('tbody tr td:first-child').map { |cell| cell.text.strip }
+    expect(titles).to eq(['Feed #1', 'Feed #2', 'https://example.com/blank.xml'])
+  end
+
   it 'ignores a title in an update request, because the title of a feed is read-only' do
     patch feed_path(feed1), params: { feed: { title: 'Other title', url: feed1.url } }
 

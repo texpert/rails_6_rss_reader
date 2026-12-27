@@ -9,8 +9,9 @@ class Feed < ApplicationRecord
   validates :title, :url, uniqueness: { case_sensitive: false }
   validate :url_format
 
-  # The order of the feeds list: a feed with no title has the place of its URL
-  scope :by_title, -> { order(Arel.sql('COALESCE(title, url)')) }
+  # The order of the feeds list: a feed with no title has the place of its URL.
+  # A saved title with no visible character is no title, as in `title` below.
+  scope :by_title, -> { order(Arel.sql("CASE WHEN title ~ '\\S' THEN title ELSE url END")) }
 
   # A feed with no title of its own shows its URL as the title. The title thus follows a change of the URL.
   def title = super.presence || url
