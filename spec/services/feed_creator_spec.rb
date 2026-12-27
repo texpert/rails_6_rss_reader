@@ -37,6 +37,13 @@ RSpec.describe FeedCreator do
     expect(HTTPX).not_to have_received(:plugin)
   end
 
+  it 'gives the same error for a URL with no scheme' do
+    params[:url] = 'example.com/feed.xml'
+
+    expect(feed).to be_new_record
+    expect(feed.errors.full_messages).to eq(["Url isn't valid"])
+  end
+
   it 'gives the status of a refused feed request' do
     stub_response(404)
 

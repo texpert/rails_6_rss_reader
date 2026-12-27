@@ -14,7 +14,7 @@ class FeedCreator
 
   def run
     feed.assign_attributes(@params)
-    return with_error(:url, "isn't valid") unless Twingly::URL.parse(feed.url).valid?
+    return with_error(:url, "isn't valid") unless feed.requestable_url?
 
     response = HTTPX.plugin(:follow_redirects, max_redirects: 42).get(feed.url) # as PostsAggregator does
     raise response.error if response.is_a?(HTTPX::ErrorResponse)

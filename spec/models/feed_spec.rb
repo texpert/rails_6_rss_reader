@@ -26,7 +26,9 @@ RSpec.describe Feed do
     end
 
     # One such URL makes the posts page show no posts of any feed
-    ['example.com/feed.xml', ' https://example.com/feed.xml', 'https://example.com/a b'].each do |url|
+    [
+      'example.com/feed.xml', 'exämple.com/feed.xml', ' https://example.com/feed.xml', 'https://example.com/a b'
+    ].each do |url|
       it "refuses the URL #{url.inspect}, which HTTPX cannot request" do
         feed.url = url
 

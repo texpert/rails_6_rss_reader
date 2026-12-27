@@ -20,8 +20,6 @@ class Feed < ApplicationRecord
     errors.add(:url, "#{@url} isn't valid")
   end
 
-  private
-
   # The posts page requests all the feeds in one call. One URL that HTTPX refuses, such as a URL with no scheme or
   # with a space, makes that page show no posts of any feed.
   def requestable_url?
@@ -29,7 +27,7 @@ class Feed < ApplicationRecord
 
     HTTPX::Session.new.build_request('GET', url)
     true
-  rescue HTTPX::Error, URI::Error
+  rescue StandardError # also a NoMethodError of HTTPX, for a URL with no scheme and a letter that is not ASCII
     false
   end
 end
