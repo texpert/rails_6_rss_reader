@@ -15,6 +15,9 @@ class Feed < ApplicationRecord
 
   # The order of the feeds list: a feed with no title has the place of its URL.
   # A saved title with no visible character is no title, as in `title` below.
+  # One limit, which the design keeps: PostgreSQL decides by the locale of the database which characters are
+  # white space. With the locale "C", only ASCII white space counts. A title of a no-break space then keeps
+  # its own place, and `title` gives the URL. FeedCreator saves no such title.
   scope :by_title, -> { order(Arel.sql("CASE WHEN title ~ '\\S' THEN title ELSE url END")) }
 
   # A feed with no title of its own shows its URL as the title. The title thus follows a change of the URL.
