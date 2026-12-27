@@ -135,6 +135,69 @@ RSpec.describe FeedCreator do
     end
   end
 
+  context 'when the server of the feed is slow or sends too much' do
+    let(:params) { { url: "http://127.0.0.1:#{server.port}#{path}" } }
+    let(:server) do
+      body = rss
+      app = lambda do |env|
+        case env['PATH_INFO']
+          when '/slow'
+            sleep 2
+            [200, {}, [body]]
+          when '/wait' then [301, { 'location' => '/feed', 'retry-after' => '60' }, []]
+          when '/large' then [200, {}, [body, ' ' * 2.kilobytes]]
+          else [200, {}, [body]]
+        end
+      end
+      Capybara::Server.new(app).boot
+    end
+
+    # The server of these examples runs on this computer, so the examples allow its address
+    before do
+      stub_const('FeedRequest::TIME_LIMIT', 0.5)
+      stub_const('FeedRequest::SIZE_LIMIT', 1.kilobyte)
+      allow(Twingly::URL).to receive(:parse).and_return(instance_double(Twingly::URL, valid?: true))
+      allow(FeedRequest).to receive(:session).and_wrap_original do |session|
+        session.call(safe_private_ranges: '127.0.0.1')
+      end
+    end
+
+    context 'with a response that comes after the time limit' do
+      let(:path) { '/slow' }
+
+      it 'refuses the feed' do
+        expect(feed).to be_new_record
+        expect(feed.errors.full_messages).to eq(['Timed out after 0.5 seconds'])
+      end
+    end
+
+    context 'with a redirect that asks the client to wait longer than the time limit' do
+      let(:path) { '/wait' }
+
+      it 'refuses the feed' do
+        expect(feed).to be_new_record
+        expect(feed.errors.full_messages).to eq(['Timed out after 0.5 seconds'])
+      end
+    end
+
+    context 'with a response body over the size limit' do
+      let(:path) { '/large' }
+
+      it 'refuses the feed' do
+        expect(feed).to be_new_record
+        expect(feed.errors.full_messages).to eq(['maximum response body size exceeded'])
+      end
+    end
+
+    context 'with a response inside both limits' do
+      let(:path) { '/feed' }
+
+      it 'saves the feed' do
+        expect(feed).to be_persisted
+      end
+    end
+  end
+
   it 'gives the message of a network error' do
     request = instance_double(HTTPX::Request, response: nil, options: nil, log_exception: nil, 'connection=': nil)
     stub_request(HTTPX::ErrorResponse.new(request, SocketError.new('unknown host')))

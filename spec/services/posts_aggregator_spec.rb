@@ -67,6 +67,17 @@ RSpec.describe PostsAggregator do
     expect(result.map(&:title)).to eq(['Old post'])
   end
 
+  # The slow feed has a server of its own. HTTPX sends the requests of one host on one connection,
+  # so a slow feed also stops the feeds that wait behind it on that host.
+  it 'gives the posts of the other feeds when a server answers after the time limit' do
+    stub_const('FeedRequest::TIME_LIMIT', 0.5)
+    slow_server = Capybara::Server.new(->(_env) { sleep(2) && [200, {}, ['']] }).boot
+    build(:feed, url: "http://127.0.0.1:#{slow_server.port}/feed").save!(validate: false)
+    save_feed('/old')
+
+    expect(result.map(&:title)).to eq(['Old post'])
+  end
+
   it 'gives the error, and no posts, for a feed on an address of this computer' do
     allow(FeedRequest).to receive(:session).and_call_original
     save_feed('/old')
