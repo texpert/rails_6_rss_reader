@@ -57,7 +57,11 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     find('input.upload-file:not([name])').set(file.to_s)
   end
 
-  after { presigning_storage.clear! }
+  after do
+    presigning_storage.clear!
+    # Capybara starts a browser for each application, so for each example here, and closes none before the end
+    page.quit
+  end
 
   it 'uploads the file to the presigned URL and gives the cached file to the form' do
     expect(page).to have_css('.upload-preview img[src^="blob:"]')
