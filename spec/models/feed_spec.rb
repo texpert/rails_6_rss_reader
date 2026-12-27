@@ -37,6 +37,13 @@ RSpec.describe Feed do
       end
     end
 
+    it 'accepts a feed with no title whose URL is the title of another feed' do
+      create(:feed, title: 'https://example.com/two.xml')
+      feed.assign_attributes(title: nil, url: 'https://example.com/two.xml')
+
+      expect(feed).to be_valid
+    end
+
     it 'accepts a logo that the Lambda function can resize' do
       feed.logo = { id: 'logo.webp', storage: 'cache', metadata: { mime_type: 'image/webp' } }.to_json
 

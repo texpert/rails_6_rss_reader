@@ -6,7 +6,10 @@ class Feed < ApplicationRecord
   attr_readonly :title
 
   validates :url, presence: true
-  validates :title, :url, uniqueness: { case_sensitive: false }
+  # A feed with no title of its own gives its URL as the title (`title` below).
+  # The validator must not compare that URL with the titles of the other feeds.
+  validates :title, uniqueness: { case_sensitive: false }, if: -> { self[:title].present? }
+  validates :url, uniqueness: { case_sensitive: false }
   validate :url_format
   validate :logo_format
 
