@@ -22,7 +22,8 @@
         <%= f.label :logo %>
       </div>
       <div class="col-11">
-        <%= f.hidden_field :logo, value: @feed.cached_logo_data, class: "upload-data" %>
+        <%# The hidden field has no id: the label "Logo" finds the file field by the id %>
+        <%= f.hidden_field :logo, id: nil, value: @feed.cached_logo_data, class: "upload-data" %>
         <%= f.file_field :logo, class: "upload-file" %>
       </div>
     </div>

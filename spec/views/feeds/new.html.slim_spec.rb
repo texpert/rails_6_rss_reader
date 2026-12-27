@@ -14,4 +14,12 @@ RSpec.describe 'feeds/new' do
       assert_select 'input[name=?]', 'feed[url]'
     end
   end
+
+  it 'connects the label of the logo to the file field' do
+    render
+
+    assert_select 'label[for=feed_logo]', text: 'Logo'
+    assert_select '#feed_logo', count: 1
+    assert_select 'input#feed_logo[type=file]'
+  end
 end
