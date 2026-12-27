@@ -22,8 +22,9 @@
         <%= f.label :logo %>
       </div>
       <div class="col-11">
-        <%# The hidden field has no id: the label "Logo" finds the file field by the id %>
-        <%= f.hidden_field :logo, id: nil, value: @feed.cached_logo_data, class: "upload-data" %>
+        <%# The hidden field has no id: the label "Logo" finds the file field by the id.
+            Firefox fills a field again after a page reload, and the field would then keep an earlier upload. %>
+        <%= f.hidden_field :logo, id: nil, value: @feed.cached_logo_data, class: "upload-data", autocomplete: "off" %>
         <%= f.file_field :logo, class: "upload-file", accept: DocumentTypes::SharpImage::VALUES.join(","),
                          data: { type_error: "Logo #{t('feeds.logo_type_error')}" } %>
       </div>
