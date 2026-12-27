@@ -20,6 +20,15 @@ RSpec.describe FeedCreator do
     expect(feed).to be_persisted.and have_attributes(title: 'Example feed', url: params[:url], errors: be_empty)
   end
 
+  it 'saves each feed that has no title with its URL as the title' do
+    stub_response(200, '<rss version="2.0"><channel><title> </title></channel></rss>')
+    urls = %w[https://example.com/one.xml https://example.com/two.xml]
+    feeds = urls.map { |url| described_class.run(url:) }
+
+    expect(feeds).to all(be_persisted)
+    expect(feeds.map(&:title)).to eq(urls)
+  end
+
   it 'gives the validation errors of a feed that exists already' do
     create(:feed, title: 'Example feed')
     stub_response(200, rss)

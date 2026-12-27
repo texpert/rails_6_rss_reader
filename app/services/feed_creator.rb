@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Fetches the feed of the given URL, and saves it with its title.
+# Fetches the feed of the given URL, and saves it with its title, or with the URL when the feed has no title.
 # It always gives a Feed. When the feed is not saved, the Feed has the errors, and keeps the given URL and logo.
 class FeedCreator
   def self.run(params)
@@ -20,7 +20,7 @@ class FeedCreator
     raise response.error if response.is_a?(HTTPX::ErrorResponse)
     return with_error(:base, "The feed request failed (#{response.status})") if response.status != 200
 
-    feed.title = Feedjira.parse(response.to_s).title
+    feed.title = title_of(response)
     feed.save!(validate: false) if feed.valid?
     feed
   rescue StandardError => e
@@ -30,6 +30,10 @@ class FeedCreator
   private
 
   attr_reader :feed
+
+  def title_of(response)
+    Feedjira.parse(response.to_s).title.presence || feed.url
+  end
 
   def with_error(attribute, message)
     feed.errors.add(attribute, message)
