@@ -42,6 +42,12 @@ function findOrAdd(parent, className, html) {
   return parent.querySelector(`.${className}`)
 }
 
+// A browser cannot show each image type, for example a TIFF image in Chrome. The preview then shows nothing,
+// in place of the icon of a broken image. `decode` fails for such an image, and for an image with no source.
+function showIfReadable(image) {
+  image.decode().then(() => { image.hidden = false }, () => { image.hidden = true })
+}
+
 function fileUpload(fileInput) {
   const form = fileInput.form,
     hiddenInput = form.querySelector('.upload-data'),
@@ -73,6 +79,9 @@ function fileUpload(fileInput) {
   // The copy also keeps the chosen file. Without this line, the field shows a file that never reached S3.
   fileInput.value = ''
 
+  // The image that the server gives
+  if (imagePreview) showIfReadable(imagePreview)
+
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files[0]
 
@@ -101,7 +110,10 @@ function fileUpload(fileInput) {
         }
       })
 
-      if (imagePreview) imagePreview.src = URL.createObjectURL(file)
+      if (imagePreview) {
+        imagePreview.src = URL.createObjectURL(file)
+        showIfReadable(imagePreview)
+      }
     } catch (exception) {
       error.textContent = exception.message
       error.hidden = false

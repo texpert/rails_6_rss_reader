@@ -165,6 +165,23 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     end
   end
 
+  context 'when the browser cannot show the image, as Chrome with a TIFF logo' do
+    def file = Rails.root.join('tmp/logo.tiff').tap { |path| path.binwrite("II*\0") }
+
+    after { file.delete }
+
+    it 'shows no broken image after the upload, and none in the form that the server renders' do
+      expect(page).to have_field(class: 'upload-data', type: :hidden, with: %r{"mime_type":"image/tiff"})
+      expect(page).to have_css('.upload-preview img[src^="blob:"]', visible: :hidden)
+
+      fill_in 'Url', with: 'bad url'
+      click_button 'Update Feed'
+
+      expect(page).to have_css('.alert-danger')
+      expect(page).to have_css('.upload-preview img[src*="/uploads/cache/"]', visible: :hidden)
+    end
+  end
+
   context 'when the user leaves the page during the upload' do
     let(:s3_gate) { Queue.new }
     let(:s3_status) { 403 } # The fake S3 then stores no file after the end of the example
