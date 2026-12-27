@@ -86,7 +86,7 @@ RSpec.describe 'Feeds' do
       expect(flash[:alert]).to eq("#{message} (Lambda is down)")
     end
 
-    it 'logs the error of the processing, which the page does not show' do
+    it 'logs the class, the message and the backtrace of the error of the processing' do
       logged = []
       allow(Rails.logger).to receive(:error) { |*messages, &message|
         logged << (message ? message.call : messages.first)
