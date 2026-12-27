@@ -24,5 +24,21 @@ RSpec.describe Feed do
 
       expect(feed).not_to be_valid
     end
+
+    # One such URL makes the posts page show no posts of any feed
+    ['example.com/feed.xml', ' https://example.com/feed.xml', 'https://example.com/a b'].each do |url|
+      it "refuses the URL #{url.inspect}, which HTTPX cannot request" do
+        feed.url = url
+
+        expect(feed).not_to be_valid
+        expect(feed.errors).to include(:url)
+      end
+    end
+
+    it 'accepts a URL with a letter that is not ASCII' do
+      feed.url = 'https://example.com/café.xml'
+
+      expect(feed).to be_valid
+    end
   end
 end

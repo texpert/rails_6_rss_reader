@@ -10,7 +10,7 @@ class Feed < ApplicationRecord
   validate :url_format
 
   def url_format
-    return if Twingly::URL.parse(url).valid?
+    return if requestable_url?
 
     if Rails.env.test?
       last_host_segment = Addressable::URI.heuristic_parse(url)&.host&.split('.')&.last
@@ -18,5 +18,18 @@ class Feed < ApplicationRecord
     end
 
     errors.add(:url, "#{@url} isn't valid")
+  end
+
+  private
+
+  # The posts page requests all the feeds in one call. One URL that HTTPX refuses, such as a URL with no scheme or
+  # with a space, makes that page show no posts of any feed.
+  def requestable_url?
+    return false unless Twingly::URL.parse(url).valid?
+
+    HTTPX::Session.new.build_request('GET', url)
+    true
+  rescue HTTPX::Error, URI::Error
+    false
   end
 end
