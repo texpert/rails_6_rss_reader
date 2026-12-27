@@ -99,6 +99,31 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     end
   end
 
+  context 'when a new feed is invalid' do
+    before do
+      find('.upload-preview img[src^="blob:"]') # The upload of the edit page is complete
+      visit new_feed_path
+      find('input.upload-file:not([name])').set(file.to_s)
+      find('.upload-preview img[src^="blob:"]')
+      fill_in 'Url', with: 'bad url'
+      click_button 'Create Feed'
+    end
+
+    it 'shows the error and keeps the URL and the uploaded logo for the next submit' do
+      rss = '<rss version="2.0"><channel><title>Example feed</title></channel></rss>'
+      allow(HTTPX).to receive(:get).and_return(instance_double(HTTPX::Response, status: 200, to_s: rss))
+
+      expect(page).to have_css('.alert-danger', text: "Url isn't valid")
+      expect(page).to have_field('Url', with: 'bad url')
+      logo_id = upload_data['id']
+      fill_in 'Url', with: 'https://example.com/feed.xml'
+      click_button 'Create Feed'
+
+      expect(page).to have_text('Feed was successfully created')
+      expect(Feed.find_by(title: 'Example feed').logo.id).to eq(logo_id)
+    end
+  end
+
   context 'when the user then uploads a file that is not an image' do
     it 'removes the preview of the earlier image' do
       expect(page).to have_css('.upload-preview img[src^="blob:"]')

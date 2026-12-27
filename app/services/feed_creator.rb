@@ -1,47 +1,38 @@
 # frozen_string_literal: true
 
+# Fetches the feed of the given URL, and saves it with its title.
+# It always gives a Feed. When the feed is not saved, the Feed has the errors, and keeps the given URL and logo.
 class FeedCreator
   def self.run(params)
     new(params).run
   end
 
-  Errors = Struct.new(:messages)
-
   def initialize(params)
     @params = params
-    @errors = Errors.new({})
+    @feed = Feed.new
   end
 
-  attr_reader :errors
-
   def run
-    return self unless params_valid?
+    feed.assign_attributes(@params)
+    return with_error(:url, "isn't valid") unless Twingly::URL.parse(feed.url).valid?
 
-    response = HTTPX.get(@url)
-    if response.status != 200
-      errors.messages[:feed_request] = { response: response.to_s, status: response.status }
-      return self
-    end
+    response = HTTPX.get(feed.url)
+    raise response.error if response.is_a?(HTTPX::ErrorResponse)
+    return with_error(:base, "The feed request failed (#{response.status})") if response.status != 200
 
-    fetched_feed = Feedjira.parse(response.to_s)
-
-    @feed = Feed.new(@params)
-    @feed.title = fetched_feed.title
-
-    @feed.save!(validate: false) if @feed.valid?
-    @feed
+    feed.title = Feedjira.parse(response.to_s).title
+    feed.save!(validate: false) if feed.valid?
+    feed
   rescue StandardError => e
-    errors.messages[:exception] = e
-    self
+    with_error(:base, e.message)
   end
 
   private
 
-  def params_valid?
-    @url = @params[:url]
-    return true if Twingly::URL.parse(@url).valid?
+  attr_reader :feed
 
-    errors.messages[:url] = "#{@url} isn't valid"
-    false
+  def with_error(attribute, message)
+    feed.errors.add(attribute, message)
+    feed
   end
 end

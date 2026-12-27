@@ -23,11 +23,13 @@ class FeedsController < ApplicationController
 
   # POST /feeds
   def create
-    result = FeedCreator.run(feed_params)
+    @feed = FeedCreator.run(feed_params)
 
-    return redirect_to result, notice: I18n.t('feeds.create_success') if result.errors.blank?
-
-    redirect_to :new_feed, alert: result.errors
+    if @feed.errors.empty?
+      redirect_to @feed, notice: I18n.t('feeds.create_success')
+    else
+      render :new, status: :unprocessable_content
+    end
   end
 
   # PATCH/PUT /feeds/1
