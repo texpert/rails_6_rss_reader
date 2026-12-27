@@ -4,7 +4,7 @@
   <% @posts.each do |post| %>
     <tr>
       <td>
-        <%= link_to post.title, post.url, target: "_blank" %>
+        <%= post_link(post) %>
       </td>
     </tr>
   <% end %>

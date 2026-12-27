@@ -26,6 +26,16 @@ RSpec.describe 'Posts' do
     end
   end
 
+  it 'links a post only when its address is an http or https address' do
+    posts = [Feedjira::Parser::RSSEntry.new(title: 'Web post', url: ' https://example.com/post '),
+             Feedjira::Parser::RSSEntry.new(title: 'Script post', url: 'javascript:alert(document.domain)')]
+    allow(PostsAggregator).to receive(:run).and_return(posts)
+    get posts_path
+
+    expect(css_select('tbody a').map { |link| [link.text, link['href']] }).to eq([['Web post', 'https://example.com/post']])
+    expect(css_select('tbody td').map { |cell| cell.text.strip }).to eq(['Web post', 'Script post'])
+  end
+
   it 'shows the message of the error when no feed gives a post' do
     create(:feed)
     page = instance_double(HTTPX::Response, status: 200, to_s: '<html></html>')
