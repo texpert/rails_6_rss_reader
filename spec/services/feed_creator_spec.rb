@@ -213,21 +213,35 @@ RSpec.describe FeedCreator do
     end
   end
 
-  it 'gives a general message, and logs the error with its backtrace, for an error of the application' do
-    stub_response(200, rss)
-    create(:feed, url: params[:url])
-    # The feed passes the validation, so the unique index of the database refuses it, as for two requests at one time
-    allow(Feed).to receive(:new).and_wrap_original do |new_feed, *args|
-      new_feed.call(*args).tap { |record| allow(record).to receive(:valid?).and_return(true) }
-    end
-    logged = []
-    allow(Rails.logger).to receive(:error) { |*messages, &message| logged << (message ? message.call : messages.first) }
+  context 'with an error of the application' do
+    let(:message) { 'The feed is not saved, because the application has an error.' }
 
-    expect(feed).to be_new_record
-    expect(feed.errors.full_messages).to eq(['The feed is not saved, because the application has an error.'])
-    expect(logged).to include(
-      a_string_starting_with('ActiveRecord::RecordNotUnique: ').and(match(%r{^app/services/feed_creator\.rb:\d+}))
-    )
+    before do
+      stub_response(200, rss)
+      create(:feed, url: params[:url])
+      # The feed passes the validation, so the unique index of the database refuses it, as for two requests at one time
+      allow(Feed).to receive(:new).and_wrap_original do |new_feed, *args|
+        new_feed.call(*args).tap { |record| allow(record).to receive(:valid?).and_return(true) }
+      end
+    end
+
+    it 'gives a general message, and logs the error with its backtrace' do
+      logged = []
+      allow(Rails.logger).to receive(:error) { |*messages, &text| logged << (text ? text.call : messages.first) }
+
+      expect(feed).to be_new_record
+      expect(feed.errors.full_messages).to eq([message])
+      expect(logged).to include(
+        a_string_starting_with('ActiveRecord::RecordNotUnique: ').and(match(%r{^app/services/feed_creator\.rb:\d+}))
+      )
+    end
+
+    it 'also names the cause in the message in development' do
+      allow(Rails.env).to receive(:development?).and_return(true)
+
+      expect(feed.errors.full_messages)
+        .to contain_exactly(a_string_starting_with("#{message} (ActiveRecord::RecordNotUnique: "))
+    end
   end
 
   it 'gives the message of a network error' do

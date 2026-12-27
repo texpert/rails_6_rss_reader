@@ -79,6 +79,13 @@ RSpec.describe 'Feeds' do
       expect(PromoteJob).to have_received(:enqueue).with(any_args, include('id' => 'second.png'))
     end
 
+    it 'also names the cause on the edit page in development' do
+      allow(Rails.env).to receive(:development?).and_return(true)
+      patch feed_path(feed1), params: { feed: { logo: logo('first.png') } }
+
+      expect(flash[:alert]).to eq("#{message} (Lambda is down)")
+    end
+
     it 'logs the error of the processing, which the page does not show' do
       logged = []
       allow(Rails.logger).to receive(:error) { |*messages, &message|

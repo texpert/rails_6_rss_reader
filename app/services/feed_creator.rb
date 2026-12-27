@@ -29,9 +29,8 @@ class FeedCreator
     raise
   rescue FeedError => e
     with_error(:base, e.message)
-  rescue StandardError => e # an error of the application: the log has its message and backtrace, and the form has not
-    Rails.logger.error { ["#{e.class}: #{e.message}", *Rails.backtrace_cleaner.clean(e.backtrace)].join("\n") }
-    with_error(:base, I18n.t('feeds.create_error'))
+  rescue StandardError => e
+    with_application_error(e)
   end
 
   private
@@ -53,6 +52,13 @@ class FeedCreator
     Feedjira.parse(response.to_s).title&.squish.presence
   rescue StandardError => e # for example, a network error or a response that is not a feed
     raise FeedError, e.message
+  end
+
+  # An error of the application: the log has its message and backtrace, and the form has a general message
+  def with_application_error(error)
+    cause = "#{error.class}: #{error.message}"
+    Rails.logger.error { [cause, *Rails.backtrace_cleaner.clean(error.backtrace)].join("\n") }
+    with_error(:base, PageError.text(I18n.t('feeds.create_error'), cause))
   end
 
   def with_error(attribute, message)

@@ -131,6 +131,16 @@ RSpec.describe PostsAggregator do
     )
   end
 
+  it 'also names the cause of an application error in development' do
+    allow(Rails.env).to receive(:development?).and_return(true)
+    allow(Feed).to receive(:pluck).and_raise(ActiveRecord::ConnectionNotEstablished, 'the database is down')
+
+    expect(result.errors.messages[:exception]).to eq(
+      'The posts are not shown, because the application has an error. ' \
+      '(ActiveRecord::ConnectionNotEstablished: the database is down)'
+    )
+  end
+
   it 'gives only the posts of the feed with the given id' do
     save_feed('/old')
     params[:feed_id] = save_feed('/new').id
