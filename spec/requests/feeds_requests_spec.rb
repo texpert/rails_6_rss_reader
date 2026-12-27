@@ -126,4 +126,22 @@ RSpec.describe 'Feeds' do
       end
     end
   end
+
+  # In development, Que also runs the delete job of the earlier logo at once
+  context 'when the deletion of the earlier logo fails after the save' do
+    let(:feed) do
+      create(:feed, logo_data: { id: 'old.png', storage: 'store', metadata: { mime_type: 'image/png' } }.to_json)
+    end
+
+    before { allow(DeleteJob).to receive(:enqueue).and_raise('S3 is down') }
+
+    it 'opens the edit page with the error, and removes the new logo from the feed' do
+      new_logo = { id: 'new.png', storage: 'cache', metadata: { mime_type: 'image/png' } }.to_json
+      patch feed_path(feed), params: { feed: { logo: new_logo } }
+
+      expect(response).to redirect_to(edit_feed_path(feed))
+      expect(flash[:alert]).to eq('The feed is saved, but its logo is not processed. Choose the logo again.')
+      expect(feed.reload.logo).to be_nil
+    end
+  end
 end

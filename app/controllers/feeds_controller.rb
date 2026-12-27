@@ -5,8 +5,8 @@ class FeedsController < ApplicationController
 
   before_action :set_feed, only: %i[show edit update destroy]
 
-  # In development, Que runs the job of the logo at once, so an error of the Lambda call arrives here.
-  # The log has the detail of the error (Uploader::Attacher#promote_cached).
+  # In development, Que runs the jobs of the logo at once. An error of the Lambda call, or of the deletion
+  # of the earlier logo, then arrives here. The log has the detail of the error (Uploader::Attacher#finalize).
   rescue_from Uploader::PromoteError do |error|
     redirect_to edit_feed_path(error.record), alert: PageError.text(t('feeds.logo_error'), error.message)
   end

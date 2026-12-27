@@ -12,10 +12,13 @@ class Uploader < Shrine
   end
 
   class Attacher
-    # Shrine calls this method after the commit of the record.
-    def promote_cached(...)
+    # Shrine calls this method after the commit of the record. It deletes the earlier file, and then starts
+    # the processing of the new file. In development, Que runs both jobs at once, so their errors arrive here.
+    def finalize
       super
     rescue StandardError => e
+      raise unless cached? # the record has no new file to process
+
       log_promote_error(e)
       remove_unprocessed_file
       raise PromoteError.new(record, e.message)
