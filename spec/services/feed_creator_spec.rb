@@ -26,6 +26,12 @@ RSpec.describe FeedCreator do
     expect(feed).to be_persisted.and have_attributes(title: 'Example feed')
   end
 
+  it 'saves a JSON feed whose title is a number with that number as the title' do
+    stub_response(200, '{"version":"https://jsonfeed.org/version/1","title":5,"items":[]}')
+
+    expect(feed).to be_persisted.and have_attributes(title: '5')
+  end
+
   it 'saves each feed that has no title with its URL as the title' do
     stub_response(200, '<rss version="2.0"><channel><title> </title></channel></rss>')
     urls = %w[https://example.com/one.xml https://example.com/two.xml]

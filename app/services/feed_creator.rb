@@ -49,7 +49,8 @@ class FeedCreator
     raise "The feed request failed (#{response.status})" if response.status != 200
 
     # The XML can have the title on a line of its own. Feedjira then gives the title with that white space.
-    Feedjira.parse(response.to_s).title&.squish.presence
+    # A JSON feed can give a title that is not a String, for example a number.
+    Feedjira.parse(response.to_s).title.to_s.squish.presence
   rescue StandardError => e # for example, a network error or a response that is not a feed
     raise FeedError, e.message
   end
