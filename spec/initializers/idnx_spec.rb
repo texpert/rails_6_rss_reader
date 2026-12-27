@@ -4,16 +4,28 @@ require 'rails_helper'
 require 'open3'
 
 RSpec.describe Idnx do
-  # A process gets its locale when it starts, so a new Ruby process gets the locale "C"
-  def encode_in_c_locale(domain)
-    script = 'require "idnx"; load ARGV[0]; print Idnx.to_punycode(ARGV[1])'
+  # On a computer with no libidn2, idnx cannot load the library
+  let(:no_libidn2) { 'require "ffi"; FFI::Library.prepend(Module.new { def ffi_lib(*) = raise(LoadError) })' }
+
+  # Loads idnx and the initializer in a new Ruby process, which prints the encoded domain.
+  # The process can run a script first, and gets the given environment variables.
+  def encode(domain, first: '', env: {})
+    script = "#{first}; require 'idnx'; load ARGV[0]; print Idnx.to_punycode(ARGV[1].dup.force_encoding('UTF-8'))"
     initializer = Rails.root.join('config/initializers/idnx.rb').to_s
 
-    Open3.capture2e({ 'LC_ALL' => 'C' }, RbConfig.ruby, '-e', script, initializer, domain)
+    Open3.capture2e(env, RbConfig.ruby, '-e', script, initializer, domain)
   end
 
   it 'encodes a domain with a letter that is not ASCII when the locale of the process is not UTF-8' do
-    output, status = encode_in_c_locale('bücher.de')
+    # A process gets its locale when it starts
+    output, status = encode('bücher.de', env: { 'LC_ALL' => 'C' })
+
+    expect(status).to be_success, output
+    expect(output).to eq('xn--bcher-kva.de')
+  end
+
+  it 'loads on a computer with no libidn2, where idnx encodes the domain with its own Ruby code' do
+    output, status = encode('bücher.de', first: no_libidn2)
 
     expect(status).to be_success, output
     expect(output).to eq('xn--bcher-kva.de')
