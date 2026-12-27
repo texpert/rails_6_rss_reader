@@ -22,8 +22,9 @@ class Uploader < Shrine
 
     private
 
-    # No job will process the cached file. A form of the record would send that file again, and Shrine starts
-    # no processing for a file that did not change. The record thus loses the file, and the user chooses it again.
+    # No job will process the cached file, and Shrine starts no processing for a file that did not change.
+    # The record would thus keep a logo that has no versions. So the record loses the file, and the user
+    # chooses it again.
     def remove_unprocessed_file
       unprocessed_file = file
       @previous = nil # the record has no change of the file to complete
