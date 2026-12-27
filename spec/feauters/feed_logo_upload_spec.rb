@@ -59,8 +59,9 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
 
   after do
     presigning_storage.clear!
-    # Capybara starts a browser for each application, so for each example here, and closes none before the end
-    page.quit
+    # Capybara starts a browser for each application, so for each example here, and closes none before the end.
+    # `page.quit` also deletes the errors of the application, which Capybara raises after this hook.
+    page.driver.quit
   end
 
   it 'uploads the file to the presigned URL and gives the cached file to the form' do
