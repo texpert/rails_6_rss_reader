@@ -82,7 +82,9 @@ RSpec.describe Idnx do
     expect(output).to include('URI::IDNA::Error')
   end
 
+  # Without libidn2, the new process uses the gem uri-idna, which gives another error (the example above)
   it 'refuses a label that ends with a hyphen with libidn2' do
+    skip 'This computer has no libidn2' unless defined?(Idnx::LIB)
     output, status = encode('bücher-.de')
 
     expect(status).not_to be_success
