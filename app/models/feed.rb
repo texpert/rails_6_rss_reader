@@ -5,6 +5,10 @@ class Feed < ApplicationRecord
 
   attr_readonly :title
 
+  # PostgreSQL keeps each URL in a unique index, and refuses an index entry of more than 2704 bytes.
+  # The feed thus refuses a longer URL, and the database raises no error for it.
+  URL_BYTES = 2000
+
   validates :url, presence: true
   # A feed with no title of its own gives its URL as the title (`title` below).
   # The validator must not compare that URL with the titles of the other feeds.
@@ -13,6 +17,7 @@ class Feed < ApplicationRecord
   # `url_format` gives the error for that URL.
   validates :url, uniqueness: { case_sensitive: false }, unless: -> { url.to_s.include?("\0") }
   validate :url_format
+  validate :url_size
   validate :logo_format
 
   # The order of the feeds list: a feed with no title has the place of its URL.
@@ -48,6 +53,10 @@ class Feed < ApplicationRecord
     end
 
     errors.add(:url, "isn't valid")
+  end
+
+  def url_size
+    errors.add(:url, "is too long (maximum is #{URL_BYTES} bytes)") if url.to_s.bytesize > URL_BYTES
   end
 
   # Tells if HTTPX can request the URL. It refuses a URL with no scheme or with a space, for example.

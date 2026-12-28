@@ -56,6 +56,13 @@ RSpec.describe 'Feeds' do
     expect(css_select('.alert-danger li').map(&:text)).to eq(["Url isn't valid"])
   end
 
+  it 'shows an error for a URL that is too long for the unique index of the database' do
+    patch feed_path(feed1), params: { feed: { url: "https://example.com/#{SecureRandom.alphanumeric(2700)}" } }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(css_select('.alert-danger li').map(&:text)).to eq(['Url is too long (maximum is 2000 bytes)'])
+  end
+
   # In development, Que runs the job of the logo at once, so an error of the Lambda call comes after the save
   context 'when the processing of the logo fails after the save' do
     let(:message) { 'The feed is saved, but its logo is not processed. Choose the logo again.' }

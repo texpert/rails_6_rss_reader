@@ -39,6 +39,7 @@ class FeedCreator
 
   def check_params
     feed.errors.add(:url, "isn't valid") unless feed.requestable_url?
+    feed.url_size
     feed.logo_attacher.errors.each { |message| feed.errors.add(:logo, message) }
     feed.logo_format
   end

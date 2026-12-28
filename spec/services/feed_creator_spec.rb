@@ -66,6 +66,15 @@ RSpec.describe FeedCreator do
     expect(FeedRequest).not_to have_received(:session)
   end
 
+  it 'sends no request for a URL that is too long for the database' do
+    allow(FeedRequest).to receive(:session)
+    params[:url] = "https://example.com/#{'a' * 1981}"
+
+    expect(feed).to be_new_record
+    expect(feed.errors.full_messages).to eq(['Url is too long (maximum is 2000 bytes)'])
+    expect(FeedRequest).not_to have_received(:session)
+  end
+
   it 'gives the same error for a URL with no scheme' do
     params[:url] = 'example.com/feed.xml'
 

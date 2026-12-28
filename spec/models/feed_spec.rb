@@ -37,6 +37,20 @@ RSpec.describe Feed do
       end
     end
 
+    # PostgreSQL refuses a longer entry in the unique index of the URL
+    it 'refuses a URL of more than 2000 bytes, also when it has fewer characters' do
+      feed.url = "https://example.com/#{'é' * 991}"
+
+      expect(feed).not_to be_valid
+      expect(feed.errors.full_messages).to eq(['Url is too long (maximum is 2000 bytes)'])
+    end
+
+    it 'accepts a URL of 2000 bytes' do
+      feed.url = "https://example.com/#{'a' * 1980}"
+
+      expect(feed).to be_valid
+    end
+
     it 'accepts a feed with no title whose URL is the title of another feed' do
       create(:feed, title: 'https://example.com/two.xml')
       feed.assign_attributes(title: nil, url: 'https://example.com/two.xml')
