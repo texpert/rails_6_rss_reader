@@ -27,7 +27,8 @@ RSpec.describe Feed do
     end
 
     [
-      'example.com/feed.xml', 'exämple.com/feed.xml', ' https://example.com/feed.xml', 'https://example.com/a b'
+      'example.com/feed.xml', 'exämple.com/feed.xml', ' https://example.com/feed.xml', 'https://example.com/a b',
+      'https:///example.com/feed.xml', 'https:////example.com/feed.xml'
     ].each do |url|
       it "refuses the URL #{url.inspect}, which HTTPX cannot request" do
         feed.url = url

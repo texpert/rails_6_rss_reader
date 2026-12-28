@@ -61,12 +61,13 @@ class Feed < ApplicationRecord
   end
 
   # Tells if HTTPX can request the URL. It refuses a URL with no scheme or with a space, for example.
+  # Twingly accepts a URL with too many slashes, such as "https:///example.com/feed.xml", and HTTPX finds
+  # no host in it.
   # The posts page cannot show the posts of a feed with such a URL.
   def requestable_url?
     return false unless Twingly::URL.parse(url).valid?
 
-    HTTPX::Session.new.build_request('GET', url)
-    true
+    HTTPX::Session.new.build_request('GET', url).uri.host.present?
   rescue StandardError # also a NoMethodError of HTTPX, for a URL with no scheme and a letter that is not ASCII
     false
   end
