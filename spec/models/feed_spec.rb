@@ -45,6 +45,15 @@ RSpec.describe Feed do
       expect(feed.errors.full_messages).to eq(['Url is too long (maximum is 2000 bytes)'])
     end
 
+    # The unique index holds a URL of up to about 2690 bytes, so an earlier save can leave such a URL
+    it 'accepts a logo change of a feed whose saved URL has more than 2000 bytes' do
+      feed.url = "https://example.com/#{'a' * 2400}"
+      feed.save!(validate: false)
+      feed.logo = { id: 'logo.png', storage: 'cache', metadata: { mime_type: 'image/png' } }.to_json
+
+      expect(feed).to be_valid
+    end
+
     it 'accepts a URL of 2000 bytes' do
       feed.url = "https://example.com/#{'a' * 1980}"
 

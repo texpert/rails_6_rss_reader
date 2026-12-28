@@ -6,7 +6,8 @@ class Feed < ApplicationRecord
   attr_readonly :title
 
   # PostgreSQL keeps each URL in a unique index, and refuses an index entry of more than 2704 bytes.
-  # The feed thus refuses a longer URL, and the database raises no error for it.
+  # The feed thus refuses a longer new URL, and the database raises no error for it.
+  # A saved URL can be longer than this limit, and the feed stays valid with it.
   URL_BYTES = 2000
 
   validates :url, presence: true
@@ -17,7 +18,7 @@ class Feed < ApplicationRecord
   # `url_format` gives the error for that URL.
   validates :url, uniqueness: { case_sensitive: false }, unless: -> { url.to_s.include?("\0") }
   validate :url_format
-  validate :url_size
+  validate :url_size, if: :will_save_change_to_url?
   validate :logo_format
 
   # The order of the feeds list: a feed with no title has the place of its URL.
