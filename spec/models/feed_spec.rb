@@ -70,8 +70,8 @@ RSpec.describe Feed do
     end
 
     # PostgreSQL refuses a longer entry in the unique index of the title
-    it 'refuses a title of more than 2000 bytes' do
-      feed.title = 'a' * 2001
+    it 'refuses a title of more than 2000 bytes, also when it has fewer characters' do
+      feed.title = 'é' * 1001
 
       expect(feed).not_to be_valid
       expect(feed.errors.full_messages).to eq(['Title is too long (maximum is 2000 bytes)'])
@@ -81,6 +81,12 @@ RSpec.describe Feed do
       feed.title = 'a' * 2400
       feed.save!(validate: false)
       feed.logo = { id: 'logo.png', storage: 'cache', metadata: { mime_type: 'image/png' } }.to_json
+
+      expect(feed).to be_valid
+    end
+
+    it 'accepts a title of 2000 bytes' do
+      feed.title = 'é' * 1000
 
       expect(feed).to be_valid
     end
