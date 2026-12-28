@@ -86,7 +86,8 @@ function showIfReadable(image) {
   image.decode().then(() => { image.hidden = false }, () => { image.hidden = true })
 }
 
-function fileUpload(fileInput) {
+// `uploadChosenFile` tells that a file in the field is one that the user chose on this page, before this start.
+function fileUpload(fileInput, { uploadChosenFile = false } = {}) {
   const form = fileInput.form,
     hiddenInput = form.querySelector('.upload-data'),
     imagePreview = document.querySelector('.upload-preview img'),
@@ -115,12 +116,12 @@ function fileUpload(fileInput) {
   setBusy(false)
 
   // The copy also keeps the chosen file. Without this line, the field shows a file that never reached S3.
-  fileInput.value = ''
+  if (!uploadChosenFile) fileInput.value = ''
 
   // The image that the server gives
   if (imagePreview) showIfReadable(imagePreview)
 
-  fileInput.addEventListener('change', async () => {
+  const upload = async () => {
     const file = fileInput.files[0]
 
     if (!file) return
@@ -172,7 +173,12 @@ function fileUpload(fileInput) {
       document.removeEventListener('turbo:before-render', stopRequests)
       setBusy(false)
     }
-  })
+  }
+
+  fileInput.addEventListener('change', upload)
+
+  // The field gave its `change` event before this start, so no event starts the upload of that file
+  if (uploadChosenFile) upload()
 }
 
 export default fileUpload

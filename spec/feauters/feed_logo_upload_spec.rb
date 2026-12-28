@@ -62,10 +62,12 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     Shrine.storages[:cache] = cache_storage
   end
 
+  # The script removes the name of the file field, so the field has no name when the script is ready
+  def choose_file = find('input.upload-file:not([name])').set(file.to_s)
+
   before do
     visit edit_feed_path(feed)
-    # The script removes the name of the file field, so the field has no name when the script is ready
-    find('input.upload-file:not([name])').set(file.to_s)
+    choose_file
   end
 
   after { presigning_storage.clear! }
@@ -298,6 +300,47 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
       expect(page).to have_css('.upload-error', text: message, wait: 10)
       expect(page).to have_button('Update Feed', disabled: false)
       expect(page).to have_field(type: 'file', disabled: false)
+    end
+  end
+
+  context 'when the user chooses a file before the script starts' do
+    # The script of the application starts after the browser has read the page. This script runs while the browser
+    # reads the page. It puts a file in the field, as a user does who chooses a file at once.
+    def early_choice
+      <<~HTML
+        <script>
+          {
+            const chosen = new DataTransfer()
+            chosen.items.add(new File(['GIF89a'], 'early.gif', { type: 'image/gif' }))
+            document.querySelector('.upload-file').files = chosen.files
+          }
+        </script>
+      HTML
+    end
+
+    # Adds the script above to the end of each page with the form
+    def rack_apps
+      with_early_choice = lambda do |env|
+        status, headers, body = Rails.application.call(env)
+        next [status, headers, body] unless headers['content-type'].to_s.start_with?('text/html')
+
+        html = body.enum_for(:each).to_a.join
+        body.close if body.respond_to?(:close)
+        html.sub!('</body>', "#{early_choice}</body>") if html.include?('upload-file')
+
+        [status, headers.except('content-length'), [html]]
+      end
+
+      super.merge('/' => with_early_choice)
+    end
+
+    # The page itself chooses the file
+    def choose_file = nil
+
+    it 'uploads that file and keeps it in the field' do
+      expect(page).to have_field(class: 'upload-data', type: :hidden, with: /"filename":"early.gif"/)
+      expect(find('.upload-file').value).to end_with('early.gif')
+      expect(page).to have_no_css('.upload-error')
     end
   end
 

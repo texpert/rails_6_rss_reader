@@ -25,12 +25,20 @@ import fileUpload from '../src/js/fileUpload.js'
 // A page visit can send both events for the same field, so the script keeps the fields that it started.
 const startedFields = new WeakSet()
 
+// This script starts after the browser shows the page, so the user can choose a file before the first start.
+// Only the first start can find such a file. At a later start, a file in the field comes from a copy of the page
+// that Turbo kept.
+let firstStart = true
+
 const startUploads = () => {
+  const uploadChosenFile = firstStart
+
+  firstStart = false
   document.querySelectorAll('.upload-file').forEach(fileInput => {
     if (startedFields.has(fileInput)) return
 
     startedFields.add(fileInput)
-    fileUpload(fileInput)
+    fileUpload(fileInput, { uploadChosenFile })
   })
 }
 
