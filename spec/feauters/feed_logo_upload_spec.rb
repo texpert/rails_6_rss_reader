@@ -353,6 +353,25 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     end
   end
 
+  context 'when the presign request fails on the network' do
+    # The server closes the connection and sends no answer
+    def rack_apps = super.merge('/s3/params' => ->(env) { [200, {}, [env['rack.hijack'].call.close.to_s]] })
+
+    it 'shows a general error, and not the text of the browser, and keeps the form usable' do
+      expect(page).to have_css('.upload-error', exact_text: 'The presign request failed')
+      expect(page).to have_button('Update Feed', disabled: false)
+    end
+  end
+
+  context 'when the answer of the presign request is not JSON' do
+    def rack_apps = super.merge('/s3/params' => ->(_env) { [200, { 'content-type' => 'text/html' }, ['<html>']] })
+
+    it 'shows a general error, and not the text of the browser, and keeps the form usable' do
+      expect(page).to have_css('.upload-error', exact_text: 'The presign request failed')
+      expect(page).to have_button('Update Feed', disabled: false)
+    end
+  end
+
   context 'when S3 refuses the upload' do
     let(:s3_status) { 403 }
 

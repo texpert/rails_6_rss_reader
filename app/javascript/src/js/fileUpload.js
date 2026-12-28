@@ -15,24 +15,26 @@ async function presign(file, stallSeconds, leave) {
     controller = new AbortController(),
     stallTimer = setTimeout(() => controller.abort(), stallSeconds * 1000)
 
+  let failure = 'The presign request failed'
+
   leave.addEventListener('abort', () => controller.abort(), { once: true })
 
   try {
     const response = await fetch(`${PRESIGN_PATH}?${query}`,
       { headers: { Accept: 'application/json' }, signal: controller.signal })
 
-    if (!response.ok) throw new Error(`The presign request failed (${response.status})`)
+    if (response.ok) return await response.json()
 
-    return await response.json()
-  } catch (exception) {
-    if (controller.signal.aborted) {
-      throw new Error(`The presign request stopped after ${stallSeconds} seconds with no answer`)
-    }
-
-    throw exception
+    failure += ` (${response.status})`
+  } catch {
+    // A request that fails on the network, and an answer that is not JSON, give an error with a text of the browser,
+    // such as "Failed to fetch". The user gets the general text.
+    if (controller.signal.aborted) failure = `The presign request stopped after ${stallSeconds} seconds with no answer`
   } finally {
     clearTimeout(stallTimer)
   }
+
+  throw new Error(failure)
 }
 
 // Sends the file to the presigned URL in a POST request. XMLHttpRequest reports the progress of an upload, `fetch` does not.
