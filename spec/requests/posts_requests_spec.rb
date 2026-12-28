@@ -26,6 +26,24 @@ RSpec.describe 'Posts' do
     end
   end
 
+  describe 'GET #index for one feed' do
+    before { allow(PostsAggregator).to receive(:run).and_return([post1]) }
+
+    it 'shows the posts of a feed that exists' do
+      get feed_posts_path(create(:feed))
+
+      expect(response).to be_successful
+      expect(response.body).to include(post1.title)
+    end
+
+    it 'answers 404 for a feed that does not exist, and requests no feed' do
+      get feed_posts_path(feed_id: 0)
+
+      expect(response).to have_http_status(:not_found)
+      expect(PostsAggregator).not_to have_received(:run)
+    end
+  end
+
   it 'links a post only when its address is an http or https address' do
     posts = [Feedjira::Parser::RSSEntry.new(title: 'Web post', url: ' https://example.com/post '),
              Feedjira::Parser::RSSEntry.new(title: 'Script post', url: 'javascript:alert(document.domain)')]
