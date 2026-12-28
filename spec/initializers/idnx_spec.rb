@@ -24,7 +24,7 @@ RSpec.describe Idnx do
     expect(output).to eq('xn--bcher-kva.de')
   end
 
-  it 'loads on a computer with no libidn2, where idnx encodes the domain with its own Ruby code' do
+  it 'loads on a computer with no libidn2, where the gem uri-idna encodes the domain' do
     output, status = encode('bücher.de', first: no_libidn2)
 
     expect(status).to be_success, output
@@ -43,5 +43,49 @@ RSpec.describe Idnx do
 
     expect(status).to be_success, output
     expect(output).to eq('xn--bcher-kva.de')
+  end
+
+  it 'changes full-width letters to ASCII letters as libidn2 does, on a computer with no libidn2' do
+    output, status = encode('ｅｘａｍｐｌｅ.com', first: no_libidn2)
+
+    expect(status).to be_success, output
+    expect(output).to eq('example.com')
+  end
+
+  it 'changes full-width letters to ASCII letters with libidn2' do
+    output, status = encode('ｅｘａｍｐｌｅ.com')
+
+    expect(status).to be_success, output
+    expect(output).to eq('example.com')
+  end
+
+  # A zero width joiner between two Latin letters breaks a rule of the first attempt.
+  # The transitional rules of the second attempt remove it.
+  it 'removes a zero width joiner in a second attempt as libidn2 does, on a computer with no libidn2' do
+    output, status = encode("a#{[0x200D].pack('U')}b.de", first: no_libidn2)
+
+    expect(status).to be_success, output
+    expect(output).to eq('ab.de')
+  end
+
+  it 'removes a zero width joiner in a second attempt with libidn2' do
+    output, status = encode("a#{[0x200D].pack('U')}b.de")
+
+    expect(status).to be_success, output
+    expect(output).to eq('ab.de')
+  end
+
+  it 'refuses a label that ends with a hyphen as libidn2 does, on a computer with no libidn2' do
+    output, status = encode('bücher-.de', first: no_libidn2)
+
+    expect(status).not_to be_success
+    expect(output).to include('URI::IDNA::Error')
+  end
+
+  it 'refuses a label that ends with a hyphen with libidn2' do
+    output, status = encode('bücher-.de')
+
+    expect(status).not_to be_success
+    expect(output).to include('Idnx::Error')
   end
 end

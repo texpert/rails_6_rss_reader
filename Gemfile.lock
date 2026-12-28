@@ -488,6 +488,7 @@ GEM
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
     uri (1.1.4)
+    uri-idna (0.3.1)
     useragent (0.16.11)
     web-console (4.3.0)
       actionview (>= 8.0.0)
@@ -562,6 +563,7 @@ DEPENDENCIES
   simplecov
   turbo-rails
   twingly-url
+  uri-idna
   web-console (>= 3.3.0)
 
 RUBY VERSION

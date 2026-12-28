@@ -25,6 +25,7 @@ gem 'shrine', '~> 3.12'
 gem 'shrine-aws-lambda', '~> 0.2.1'
 gem 'turbo-rails'
 gem 'twingly-url'
+gem 'uri-idna', require: false # encodes a domain when the server has no libidn2 (config/initializers/idnx.rb)
 
 # Use Redis adapter to run Action Cable in production
 # gem 'redis', '~> 4.0'

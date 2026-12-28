@@ -9,10 +9,23 @@ require 'idnx'
 # so `Idnx::Idn2.lookup` now calls that function.
 # Without libidn2, idnx uses its own Ruby code, which does not read the locale. It then sets the constant `LIB`
 # outside its module, so `Idnx::LIB` does not exist.
-# That Ruby code keeps a capital letter, so "BÜCHER.de" gets the code of another domain. libidn2 changes
-# the domain to small letters before it encodes it, and the Ruby code now does the same.
+# That Ruby code only encodes the domain. libidn2 first maps each character as the Unicode standard UTS 46 says:
+# "BÜCHER.de" becomes "bücher.de", and a full-width letter becomes an ASCII letter. Without that step,
+# such a domain gets the code of another domain. The gem uri-idna has the tables of UTS 46, so it does the work
+# of that Ruby code. It makes two attempts, as idnx does with libidn2: the second one uses the transitional rules.
+# With the flags that idnx gives, libidn2 does not check the Bidi rule, so the gem does not check it.
+# One difference stays. In a label with "ß" or "ς" and a symbol that IDNA 2008 refuses, such as an emoji,
+# libidn2 changes the letter to "ss" or "σ". The gem keeps the letter, as UTS 46 says.
 if defined?(Idnx::LIB) && Idnx::LIB.name == 'Idnx::Idn2'
   Idnx::Idn2.attach_function :idn2_lookup_ul, :idn2_lookup_u8, %i[string pointer int], :int
 elsif defined?(Idnx::Ruby)
-  Idnx::Ruby.singleton_class.prepend(Module.new { def lookup(hostname) = super(hostname.downcase) })
+  require 'uri/idna'
+
+  Idnx::Ruby.singleton_class.prepend(Module.new do
+    def lookup(hostname)
+      URI::IDNA.to_ascii(hostname, check_bidi: false)
+    rescue URI::IDNA::Error
+      URI::IDNA.to_ascii(hostname, check_bidi: false, transitional_processing: true)
+    end
+  end)
 end
