@@ -144,7 +144,7 @@ module DocumentTypes
              tiff:        %w[image/tiff image/x-tiff],
              turbot:      'image/florian',
              wbmp:        'image/vnd.wap.wbmp',
-             webp:        'image/webm',
+             webp:        'image/webp',
              xbm:         %w[image/x-xbitmap image/x-xbm image/xbm],
              xif:         'image/vnd.xiff',
              xpm:         %w[image/x-xpixmap image/xpm],
@@ -161,7 +161,7 @@ module DocumentTypes
              png:  'image/png',
              svg:  'image/svg+xml',
              tiff: %w[image/tiff image/x-tiff],
-             webp: 'image/webm' }.freeze
+             webp: 'image/webp' }.freeze
 
     KEYS = LIST.keys.uniq.freeze
 

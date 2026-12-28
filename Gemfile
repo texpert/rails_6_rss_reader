@@ -9,6 +9,7 @@ gem 'bootsnap', '>= 1.27.1', require: false
 gem 'dartsass-sprockets'
 gem 'feedjira'
 gem 'httpx'
+gem 'idnx' # HTTPX needs it for a domain with a letter that is not ASCII
 gem 'json', '< 3.0.0'
 gem 'openssl'
 gem 'pagy'
@@ -24,6 +25,7 @@ gem 'shrine', '~> 3.12'
 gem 'shrine-aws-lambda', '~> 0.2.1'
 gem 'turbo-rails'
 gem 'twingly-url'
+gem 'uri-idna', require: false # encodes a domain when the server has no libidn2 (config/initializers/idnx.rb)
 
 # Use Redis adapter to run Action Cable in production
 # gem 'redis', '~> 4.0'

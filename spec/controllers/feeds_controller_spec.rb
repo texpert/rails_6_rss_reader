@@ -92,18 +92,11 @@ RSpec.describe FeedsController do
     end
 
     context 'with invalid params' do
-      before do
-        feed.errors.add(:url, 'isn\'t valid')
-        allow(FeedCreator).to receive(:run).and_return(feed)
-
+      it "returns a 422 response (i.e. to display the 'new' template)" do
         post :create, params: { feed: invalid_attributes }, session: valid_session
-      end
 
-      it 'redirects to the new feed page' do
-        expect(response).to redirect_to(new_feed_url)
+        expect(response).to have_http_status(:unprocessable_content)
       end
-
-      it { is_expected.to set_flash[:alert].to(feed.errors) }
     end
   end
 
@@ -127,10 +120,10 @@ RSpec.describe FeedsController do
     end
 
     context 'with invalid params' do
-      it "returns a success response (i.e. to display the 'edit' template)" do
+      it "returns a 422 response (i.e. to display the 'edit' template)" do
         put :update, params: { id: feed.to_param, feed: invalid_attributes }, session: valid_session
 
-        expect(response).to be_successful
+        expect(response).to have_http_status(:unprocessable_content)
       end
     end
   end

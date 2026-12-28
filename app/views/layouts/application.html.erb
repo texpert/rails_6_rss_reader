@@ -8,6 +8,7 @@
   <%= csp_meta_tag %>
   <%= stylesheet_pack_tag 'application', media: 'all', 'data-turbo-track': 'reload' %>
   <%= javascript_pack_tag 'application', 'data-turbo-track': 'reload' %>
+  <%= yield :head %>
 </head>
 <body>
 <div class="navbar navbar-expand-lg navbar-light bg-light">

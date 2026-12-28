@@ -1,4 +1,19 @@
+<%# Turbo can show a copy of a page that it kept, as a preview, before the answer of the server arrives.
+    The answer then replaces the copy, and a file that the user chose in the copy would be lost with no message.
+    So Turbo shows no preview of a page with this form. %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-preview">
+<% end %>
 <%= form_for @feed do |f| %>
+  <% if @feed.errors.any? %>
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        <% @feed.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
   <div class="field">
     <div class="row">
       <div class="col-1">
@@ -13,8 +28,11 @@
         <%= f.label :logo %>
       </div>
       <div class="col-11">
-        <%= f.hidden_field :logo, value: @feed.cached_logo_data, class: "upload-data" %>
-        <%= f.file_field :logo, class: "upload-file" %>
+        <%# The hidden field has no id: the label "Logo" finds the file field by the id.
+            Firefox fills a field again after a page reload, and the field would then keep an earlier upload. %>
+        <%= f.hidden_field :logo, id: nil, value: @feed.cached_logo_data, class: "upload-data", autocomplete: "off" %>
+        <%= f.file_field :logo, class: "upload-file", accept: DocumentTypes::SharpImage::VALUES.join(","),
+                         data: { type_error: "Logo #{t('feeds.logo_type_error')}" } %>
       </div>
     </div>
   </div>

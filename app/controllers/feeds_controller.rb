@@ -5,9 +5,15 @@ class FeedsController < ApplicationController
 
   before_action :set_feed, only: %i[show edit update destroy]
 
+  # In development, Que runs the jobs of the logo at once. An error of the Lambda call, or of the deletion
+  # of the earlier logo, then arrives here. The log has the detail of the error (Uploader::Attacher#finalize).
+  rescue_from Uploader::PromoteError do |error|
+    redirect_to edit_feed_path(error.record), alert: PageError.text(t('feeds.logo_error'), error.message)
+  end
+
   # GET /feeds
   def index
-    @pagy, @feeds = pagy(Feed.order(:title))
+    @pagy, @feeds = pagy(Feed.by_title)
   end
 
   # GET /feeds/1
@@ -23,11 +29,13 @@ class FeedsController < ApplicationController
 
   # POST /feeds
   def create
-    result = FeedCreator.run(feed_params)
+    @feed = FeedCreator.run(feed_params)
 
-    return redirect_to result, notice: I18n.t('feeds.create_success') if result.errors.blank?
-
-    redirect_to :new_feed, alert: result.errors
+    if @feed.errors.empty?
+      redirect_to @feed, notice: I18n.t('feeds.create_success')
+    else
+      render :new, status: :unprocessable_content
+    end
   end
 
   # PATCH/PUT /feeds/1
@@ -35,7 +43,7 @@ class FeedsController < ApplicationController
     if @feed.update(feed_params)
       redirect_to @feed, notice: I18n.t('feeds.update_success')
     else
-      render :edit
+      render :edit, status: :unprocessable_content
     end
   end
 
@@ -51,7 +59,8 @@ class FeedsController < ApplicationController
     @feed = Feed.find(params.expect(:id))
   end
 
+  # The title is read-only: FeedCreator takes it from the fetched feed
   def feed_params
-    params.expect(feed: %i[title url logo])
+    params.expect(feed: %i[url logo])
   end
 end
