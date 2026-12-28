@@ -1,3 +1,9 @@
+<%# Turbo can show a copy of a page that it kept, as a preview, before the answer of the server arrives.
+    The answer then replaces the copy, and a file that the user chose in the copy would be lost with no message.
+    So Turbo shows no preview of a page with this form. %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-preview">
+<% end %>
 <%= form_for @feed do |f| %>
   <% if @feed.errors.any? %>
     <div class="alert alert-danger">

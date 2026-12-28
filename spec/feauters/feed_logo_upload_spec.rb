@@ -212,6 +212,38 @@ RSpec.describe 'Direct upload of the feed logo', :js, type: :feature do
     end
   end
 
+  context 'when the user opens the form again, and the answer of the server is slow' do
+    # The application answers a request for the edit page after 3 seconds, when the example asks for it
+    def slow_edit = @slow_edit ||= { on: false }
+
+    def rack_apps
+      slow = slow_edit
+      delayed = lambda do |env|
+        sleep 3 if slow[:on] && env['PATH_INFO'].end_with?('/edit')
+        Rails.application.call(env)
+      end
+
+      super.merge('/' => delayed)
+    end
+
+    # The example chooses no file
+    def choose_file = nil
+
+    # Turbo can show the copy of the form that it kept, before the answer of the server arrives. The answer
+    # then replaces the copy, so a file that the user chose in the copy would be lost with no message.
+    it 'shows no copy of the form before the answer, so the user can choose no file in a copy' do
+      expect(page).to have_css('input.upload-file:not([name])')
+      click_link 'Back'
+      expect(page).to have_no_css('.upload-file')
+
+      slow_edit[:on] = true
+      click_link 'Edit'
+      sleep 1 # Turbo shows a copy at once, and the answer of the server arrives after 3 seconds
+      expect(page).to have_no_css('.upload-file', wait: 0)
+      expect(page).to have_css('input.upload-file:not([name])', wait: 10)
+    end
+  end
+
   context 'when the user goes back to the form after an upload' do
     it 'uploads the next file once' do
       expect(page).to have_css('.upload-preview img[src^="blob:"]')
