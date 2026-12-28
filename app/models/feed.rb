@@ -5,15 +5,19 @@ class Feed < ApplicationRecord
 
   attr_readonly :title
 
-  # PostgreSQL keeps each URL in a unique index, and refuses an index entry of more than 2704 bytes.
-  # The feed thus refuses a longer new URL, and the database raises no error for it.
-  # A saved URL can be longer than this limit, and the feed stays valid with it.
-  URL_BYTES = 2000
+  # PostgreSQL keeps each URL and each title in a unique index, and refuses an index entry of more than 2704 bytes.
+  # The feed thus refuses a longer new URL or title, and the database raises no error for it.
+  # A saved URL or title can be longer than this limit, and the feed stays valid with it.
+  INDEXED_BYTES = 2000
 
   validates :url, presence: true
   # A feed with no title of its own gives its URL as the title (`title` below).
   # The validator must not compare that URL with the titles of the other feeds.
-  validates :title, uniqueness: { case_sensitive: false }, if: -> { self[:title].present? }
+  # PostgreSQL refuses a text with a null byte, so the validator sends no query for such a title.
+  # `title_format` gives the error for that title.
+  validates :title, uniqueness: { case_sensitive: false },
+                    if:         -> { self[:title].present? && self[:title].exclude?("\0") }
+  validate :title_format, if: :will_save_change_to_title?
   # PostgreSQL refuses a text with a null byte, so the validator sends no query for such a URL.
   # `url_format` gives the error for that URL.
   validates :url, uniqueness: { case_sensitive: false }, unless: -> { url.to_s.include?("\0") }
@@ -57,7 +61,14 @@ class Feed < ApplicationRecord
   end
 
   def url_size
-    errors.add(:url, "is too long (maximum is #{URL_BYTES} bytes)") if url.to_s.bytesize > URL_BYTES
+    errors.add(:url, "is too long (maximum is #{INDEXED_BYTES} bytes)") if url.to_s.bytesize > INDEXED_BYTES
+  end
+
+  # FeedCreator takes the title from the fetched feed, and a JSON feed can give a title with a null byte.
+  def title_format
+    saved_title = self[:title].to_s
+    errors.add(:title, "isn't valid") if saved_title.include?("\0")
+    errors.add(:title, "is too long (maximum is #{INDEXED_BYTES} bytes)") if saved_title.bytesize > INDEXED_BYTES
   end
 
   # Tells if HTTPX can request the URL. It refuses a URL with no scheme or with a space, for example.

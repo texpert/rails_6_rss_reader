@@ -32,6 +32,22 @@ RSpec.describe FeedCreator do
     expect(feed).to be_persisted.and have_attributes(title: '5')
   end
 
+  # PostgreSQL cannot store such a title. The error names the title, and is no error of the application.
+  it 'refuses a JSON feed whose title has a null byte' do
+    stub_response(200, '{"version":"https://jsonfeed.org/version/1","title":"Example\u0000feed","items":[]}')
+
+    expect(feed).to be_new_record
+    expect(feed.errors.full_messages).to eq(["Title isn't valid"])
+  end
+
+  it 'refuses a feed whose title is too long for the unique index of the database' do
+    stub_response(200,
+                  "<rss version=\"2.0\"><channel><title>#{SecureRandom.alphanumeric(2700)}</title></channel></rss>")
+
+    expect(feed).to be_new_record
+    expect(feed.errors.full_messages).to eq(['Title is too long (maximum is 2000 bytes)'])
+  end
+
   it 'saves each feed that has no title with its URL as the title' do
     stub_response(200, '<rss version="2.0"><channel><title> </title></channel></rss>')
     urls = %w[https://example.com/one.xml https://example.com/two.xml]

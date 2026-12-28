@@ -61,6 +61,30 @@ RSpec.describe Feed do
       expect(feed).to be_valid
     end
 
+    # A JSON feed can give such a title, and PostgreSQL refuses a text with a null byte
+    it 'refuses a title with a null byte' do
+      feed.title = "Example\0feed"
+
+      expect(feed).not_to be_valid
+      expect(feed.errors.full_messages).to eq(["Title isn't valid"])
+    end
+
+    # PostgreSQL refuses a longer entry in the unique index of the title
+    it 'refuses a title of more than 2000 bytes' do
+      feed.title = 'a' * 2001
+
+      expect(feed).not_to be_valid
+      expect(feed.errors.full_messages).to eq(['Title is too long (maximum is 2000 bytes)'])
+    end
+
+    it 'accepts a logo change of a feed whose saved title has more than 2000 bytes' do
+      feed.title = 'a' * 2400
+      feed.save!(validate: false)
+      feed.logo = { id: 'logo.png', storage: 'cache', metadata: { mime_type: 'image/png' } }.to_json
+
+      expect(feed).to be_valid
+    end
+
     it 'accepts a feed with no title whose URL is the title of another feed' do
       create(:feed, title: 'https://example.com/two.xml')
       feed.assign_attributes(title: nil, url: 'https://example.com/two.xml')
